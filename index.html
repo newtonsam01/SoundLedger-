@@ -1,0 +1,2235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SoundLedger — Freelance Sound Engineer App</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#10b981" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            surface: '#0f172a',
+            card: '#1e293b',
+            card2: '#273549',
+            accent: '#10b981',
+            amberfx: '#f59e0b',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: #020617;
+      color: #f1f5f9;
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    input, select, textarea { color-scheme: dark; }
+    .tab-panel { display: none; animation: fadeUp 0.18s ease-out; }
+    .tab-panel.active { display: block; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .safe-pb { padding-bottom: calc(5.2rem + env(safe-area-inset-bottom, 0px)); }
+    .nav-pb { padding-bottom: env(safe-area-inset-bottom, 0px); }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100">
+  <div class="min-h-screen max-w-2xl mx-auto bg-slate-950 relative flex flex-col border-x border-slate-800/60 shadow-2xl">
+
+    <!-- Top App Header -->
+    <header class="sticky top-0 z-30 bg-slate-950/90 backdrop-blur-md border-b border-slate-800/80 px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/20 shrink-0">
+          <i data-lucide="sliders" class="w-5 h-5 text-slate-950 stroke-[2.4]"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base font-bold tracking-tight leading-tight truncate">SoundLedger</h1>
+          <p id="headerSubtitle" class="text-[11px] text-slate-400 leading-tight truncate">Schedule &amp; Payments</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="remindersBtn" type="button" title="Show Reminders & Alarm"
+          class="relative w-9 h-9 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 flex items-center justify-center text-slate-300 transition">
+          <i data-lucide="bell" class="w-4 h-4"></i>
+          <span id="remindersBadge" class="hidden absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-amber-500 text-slate-950 text-[9px] font-extrabold flex items-center justify-center">0</span>
+        </button>
+        <button id="backupBtn" type="button" title="Backup & Data"
+          class="w-9 h-9 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 flex items-center justify-center text-slate-300 transition">
+          <i data-lucide="database" class="w-4 h-4"></i>
+        </button>
+        <button id="quickAddBtn" type="button"
+          class="h-9 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-semibold text-xs flex items-center gap-1.5 shadow-lg shadow-emerald-500/20 transition">
+          <i data-lucide="plus" class="w-4 h-4 stroke-[2.6]"></i>
+          <span id="quickAddLabel">Show</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Sample Data Notice Banner (dismissible / clears on clear data) -->
+    <div id="sampleBanner" class="hidden mx-4 mt-3 px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/25 flex items-center justify-between gap-2 text-xs text-amber-200">
+      <span class="truncate">Loaded with sample shows &amp; crew (₹). Edit or clear anytime.</span>
+      <button id="dismissBannerBtn" type="button" class="text-amber-300 hover:text-amber-100 font-semibold shrink-0 px-1">Hide</button>
+    </div>
+
+    <!-- Main Scroll Area -->
+    <main class="flex-1 px-4 pt-4 safe-pb space-y-4">
+
+      <!-- ============ TAB 1: DASHBOARD ============ -->
+      <section id="tab-dashboard" class="tab-panel active space-y-4">
+        <!-- Month Picker Strip -->
+        <div class="flex items-center justify-between gap-2">
+          <button id="dashPrevMonth" type="button" class="w-8 h-8 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-300 hover:bg-slate-800">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+          </button>
+          <div class="text-center">
+            <p class="text-[11px] uppercase tracking-wider text-slate-400 font-medium">Overview</p>
+            <h2 id="dashMonthTitle" class="text-sm font-bold text-slate-100">December 2026</h2>
+          </div>
+          <button id="dashNextMonth" type="button" class="w-8 h-8 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-300 hover:bg-slate-800">
+            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Hero Net Card -->
+        <div class="rounded-2xl bg-gradient-to-br from-emerald-600/20 via-slate-900 to-slate-900 border border-emerald-500/25 p-4 space-y-3">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="text-xs text-emerald-300/90 font-medium">Net Received (After Crew &amp; Exp)</p>
+              <p id="kpiNetReceived" class="text-3xl font-extrabold tracking-tight text-white mt-0.5">₹0</p>
+            </div>
+            <span id="kpiShowsCount" class="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-semibold">0 shows</span>
+          </div>
+          <div class="grid grid-cols-4 gap-2 pt-2 border-t border-slate-800/80 text-xs">
+            <div>
+              <p class="text-slate-400 text-[10px]">Shows Recv.</p>
+              <p id="kpiShowReceived" class="font-bold text-emerald-400 mt-0.5">₹0</p>
+            </div>
+            <div>
+              <p class="text-slate-400 text-[10px]">Tithe (10%)</p>
+              <p id="kpiTithe" class="font-bold text-indigo-300 mt-0.5">₹0</p>
+            </div>
+            <div>
+              <p class="text-slate-400 text-[10px]">Pending In</p>
+              <p id="kpiShowPending" class="font-bold text-amber-400 mt-0.5">₹0</p>
+            </div>
+            <div>
+              <p class="text-slate-400 text-[10px]">Crew Paid</p>
+              <p id="kpiCrewPaid" class="font-bold text-rose-400 mt-0.5">₹0</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Actions Row -->
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" data-action="add-show" class="p-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 flex flex-col items-center gap-1.5 transition">
+            <div class="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
+              <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+            </div>
+            <span class="text-xs font-medium text-slate-200">Add Show</span>
+          </button>
+          <button type="button" data-action="add-crew" class="p-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 flex flex-col items-center gap-1.5 transition">
+            <div class="w-8 h-8 rounded-lg bg-sky-500/15 text-sky-400 flex items-center justify-center">
+              <i data-lucide="user-plus" class="w-4 h-4"></i>
+            </div>
+            <span class="text-xs font-medium text-slate-200">Hire Eng</span>
+          </button>
+          <button type="button" data-action="add-company" class="p-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 flex flex-col items-center gap-1.5 transition">
+            <div class="w-8 h-8 rounded-lg bg-violet-500/15 text-violet-400 flex items-center justify-center">
+              <i data-lucide="building-2" class="w-4 h-4"></i>
+            </div>
+            <span class="text-xs font-medium text-slate-200">Company</span>
+          </button>
+        </div>
+
+        <!-- Pending Alerts -->
+        <div id="dashPendingAlerts" class="space-y-2"></div>
+
+        <!-- Upcoming & Recent Shows -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-100">Shows This Month</h3>
+            <button type="button" data-goto="shows" class="text-xs text-emerald-400 hover:text-emerald-300 font-medium">View all</button>
+          </div>
+          <div id="dashRecentShows" class="space-y-2"></div>
+        </div>
+      </section>
+
+      <!-- ============ TAB 2: SHOWS ============ -->
+      <section id="tab-shows" class="tab-panel space-y-3">
+        <!-- View Toggle: Calendar / List -->
+        <div class="flex items-center justify-between gap-2">
+          <div class="inline-flex p-1 rounded-xl bg-slate-900 border border-slate-800 w-full">
+            <button id="viewCalendarBtn" type="button" class="flex-1 h-8 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 bg-emerald-500 text-slate-950 transition">
+              <i data-lucide="calendar-days" class="w-3.5 h-3.5"></i>
+              Calendar
+            </button>
+            <button id="viewListBtn" type="button" class="flex-1 h-8 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 text-slate-300 hover:text-white transition">
+              <i data-lucide="list" class="w-3.5 h-3.5"></i>
+              List
+            </button>
+          </div>
+        </div>
+
+        <!-- Calendar View -->
+        <div id="showsCalendarWrap" class="space-y-3">
+          <div class="rounded-2xl bg-slate-900 border border-slate-800 p-3.5 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <button id="calPrevBtn" type="button" class="w-8 h-8 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-center text-slate-300 hover:bg-slate-800">
+                <i data-lucide="chevron-left" class="w-4 h-4"></i>
+              </button>
+              <div class="text-center">
+                <h3 id="calMonthTitle" class="text-sm font-bold text-white">December 2026</h3>
+                <button id="calTodayBtn" type="button" class="text-[11px] text-emerald-400 hover:text-emerald-300 font-medium">Jump to Today</button>
+              </div>
+              <button id="calNextBtn" type="button" class="w-8 h-8 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-center text-slate-300 hover:bg-slate-800">
+                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+              </button>
+            </div>
+
+            <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+              <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+            </div>
+            <div id="calendarGrid" class="grid grid-cols-7 gap-1"></div>
+
+            <div class="flex items-center justify-center gap-3 pt-2 border-t border-slate-800/80 text-[10px] text-slate-400 flex-wrap">
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>Paid</span>
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-400"></span>Partial/Due</span>
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-sky-400"></span>Upcoming</span>
+            </div>
+          </div>
+
+          <!-- Selected Date Detail Panel -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <h4 id="calSelectedTitle" class="text-xs font-bold uppercase tracking-wider text-slate-300">Selected Date</h4>
+              <button id="calAddForDateBtn" type="button" class="h-8 px-2.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-[11px] font-bold flex items-center gap-1">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                Add on Date
+              </button>
+            </div>
+            <div id="calSelectedShows" class="space-y-2"></div>
+          </div>
+        </div>
+
+        <!-- List View -->
+        <div id="showsListWrap" class="hidden space-y-3">
+          <div class="flex items-center gap-2">
+            <div class="relative flex-1">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="showsSearch" type="text" placeholder="Search show, venue, company..."
+                class="w-full h-10 pl-9 pr-3 rounded-xl bg-slate-900 border border-slate-800 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-emerald-500" />
+            </div>
+            <select id="showsMonthFilter" class="h-10 px-2.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-200 focus:outline-none focus:border-emerald-500">
+              <option value="all">All Months</option>
+            </select>
+          </div>
+
+          <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+            <button type="button" data-show-filter="all" class="show-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-500 text-slate-950 shrink-0">All</button>
+            <button type="button" data-show-filter="upcoming" class="show-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-900 text-slate-300 border border-slate-800 shrink-0">Upcoming</button>
+            <button type="button" data-show-filter="unpaid" class="show-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-900 text-slate-300 border border-slate-800 shrink-0">Pending Pay</button>
+            <button type="button" data-show-filter="paid" class="show-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-900 text-slate-300 border border-slate-800 shrink-0">Paid</button>
+          </div>
+
+          <div id="companyFilterBanner" class="hidden px-3 py-2 rounded-xl bg-violet-500/10 border border-violet-500/30 flex items-center justify-between text-xs text-violet-200">
+            <span id="companyFilterText">Filtered by company</span>
+            <button id="clearCompanyFilterBtn" type="button" class="font-semibold text-violet-300 hover:text-white">Clear</button>
+          </div>
+
+          <div id="showsList" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- ============ TAB 3: CREW / ADDITIONAL ENGINEERS ============ -->
+      <section id="tab-crew" class="tab-panel space-y-3">
+        <!-- Crew Summary Bar -->
+        <div class="grid grid-cols-4 gap-1.5">
+          <div class="rounded-xl bg-slate-900 border border-slate-800 p-2.5">
+            <p class="text-[10px] text-slate-400">Salary</p>
+            <p id="crewTotalSalary" class="text-xs font-bold text-white mt-0.5">₹0</p>
+          </div>
+          <div class="rounded-xl bg-slate-900 border border-slate-800 p-2.5">
+            <p class="text-[10px] text-slate-400">Expenses</p>
+            <p id="crewTotalExp" class="text-xs font-bold text-orange-300 mt-0.5">₹0</p>
+          </div>
+          <div class="rounded-xl bg-slate-900 border border-slate-800 p-2.5">
+            <p class="text-[10px] text-slate-400">Paid Out</p>
+            <p id="crewTotalPaid" class="text-xs font-bold text-emerald-400 mt-0.5">₹0</p>
+          </div>
+          <div class="rounded-xl bg-slate-900 border border-slate-800 p-2.5">
+            <p class="text-[10px] text-slate-400">Pending</p>
+            <p id="crewTotalPending" class="text-xs font-bold text-amber-400 mt-0.5">₹0</p>
+          </div>
+        </div>
+
+        <!-- Totals Per Engineer (grouped by name) -->
+        <div id="crewByEngineerWrap" class="hidden space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 class="text-[11px] font-bold uppercase tracking-wider text-sky-300">Totals by Engineer</h3>
+            <button id="clearCrewNameFilterBtn" type="button" class="hidden text-[11px] font-semibold text-sky-300 hover:text-white">Show All</button>
+          </div>
+          <div id="crewByEngineerList" class="space-y-1.5"></div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="crewSearch" type="text" placeholder="Search engineer, role, show..."
+              class="w-full h-10 pl-9 pr-3 rounded-xl bg-slate-900 border border-slate-800 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-sky-500" />
+          </div>
+          <select id="crewStatusFilter" class="h-10 px-2.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-200 focus:outline-none focus:border-sky-500">
+            <option value="all">All</option>
+            <option value="unpaid">Pending</option>
+            <option value="paid">Paid</option>
+          </select>
+        </div>
+
+        <div id="crewList" class="space-y-2.5"></div>
+      </section>
+
+      <!-- ============ TAB 4: COMPANIES ============ -->
+      <section id="tab-companies" class="tab-panel space-y-3">
+        <div class="relative">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+          <input id="companySearch" type="text" placeholder="Search production company or contact..."
+            class="w-full h-10 pl-9 pr-3 rounded-xl bg-slate-900 border border-slate-800 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-violet-500" />
+        </div>
+        <div id="companiesList" class="space-y-2.5"></div>
+      </section>
+
+      <!-- ============ TAB 5: MONTHLY REPORT ============ -->
+      <section id="tab-monthly" class="tab-panel space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <select id="reportMonthSelect" class="flex-1 h-10 px-3 rounded-xl bg-slate-900 border border-slate-800 text-sm font-semibold text-slate-100 focus:outline-none focus:border-emerald-500"></select>
+          <button id="exportCsvBtn" type="button" class="h-10 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-semibold text-emerald-400 flex items-center gap-1.5 shrink-0">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            CSV
+          </button>
+        </div>
+
+        <!-- Monthly Totals Grid -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="rounded-2xl bg-slate-900 border border-slate-800 p-3.5">
+            <p class="text-[11px] text-slate-400 font-medium">Shows Agreed Fee</p>
+            <p id="repAgreed" class="text-lg font-extrabold text-white mt-0.5">₹0</p>
+            <p id="repShowCount" class="text-[11px] text-slate-400 mt-1">0 shows logged</p>
+          </div>
+          <div class="rounded-2xl bg-slate-900 border border-slate-800 p-3.5">
+            <p class="text-[11px] text-slate-400 font-medium">Payment Received</p>
+            <p id="repReceived" class="text-lg font-extrabold text-emerald-400 mt-0.5">₹0</p>
+            <p id="repPendingIn" class="text-[11px] text-amber-400 mt-1">₹0 pending</p>
+          </div>
+          <div class="rounded-2xl bg-slate-900 border border-slate-800 p-3.5">
+            <p class="text-[11px] text-slate-400 font-medium">Crew Salary Paid</p>
+            <p id="repCrewPaid" class="text-lg font-extrabold text-rose-400 mt-0.5">₹0</p>
+            <p id="repCrewPending" class="text-[11px] text-amber-400 mt-1">₹0 pending</p>
+          </div>
+          <div class="rounded-2xl bg-emerald-500/10 border border-emerald-500/30 p-3.5">
+            <p class="text-[11px] text-emerald-300 font-medium">Net Take-Home</p>
+            <p id="repNet" class="text-lg font-extrabold text-emerald-300 mt-0.5">₹0</p>
+            <p id="repNetProjected" class="text-[11px] text-slate-300 mt-1">Est. ₹0 full</p>
+          </div>
+        </div>
+
+        <!-- Tithe (1/10th of Salary Received, excluding expenses) -->
+        <div class="rounded-2xl bg-indigo-500/10 border border-indigo-500/30 p-3.5 flex items-center justify-between gap-3">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-indigo-300">Tithe (10% of Salary Received)</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">Calculated from show salary only • excludes travel, food &amp; stay</p>
+          </div>
+          <div class="text-right shrink-0">
+            <p id="repTithe" class="text-xl font-extrabold text-indigo-300">₹0</p>
+            <p id="repTitheProjected" class="text-[10px] text-slate-400">Est. ₹0 full</p>
+          </div>
+        </div>
+
+        <!-- Monthly Expenses Breakdown -->
+        <div class="rounded-2xl bg-slate-900 border border-slate-800 p-3.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-orange-300">Travel, Food &amp; Stay Expenses</h3>
+            <span id="repTotalExp" class="text-xs font-extrabold text-orange-300">₹0</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-xs">
+            <div class="rounded-xl bg-slate-950/60 border border-slate-800/80 p-2">
+              <p class="text-[10px] text-slate-400">Travel</p>
+              <p id="repExpTravel" class="font-bold text-white mt-0.5">₹0</p>
+            </div>
+            <div class="rounded-xl bg-slate-950/60 border border-slate-800/80 p-2">
+              <p class="text-[10px] text-slate-400">Food</p>
+              <p id="repExpFood" class="font-bold text-white mt-0.5">₹0</p>
+            </div>
+            <div class="rounded-xl bg-slate-950/60 border border-slate-800/80 p-2">
+              <p class="text-[10px] text-slate-400">Stay</p>
+              <p id="repExpStay" class="font-bold text-white mt-0.5">₹0</p>
+            </div>
+          </div>
+          <p id="repExpSplit" class="text-[11px] text-slate-400">My shows: ₹0 • Crew: ₹0</p>
+        </div>
+
+        <!-- Monthly Trend Chart -->
+        <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-2">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Monthly Income vs Crew Payout</h3>
+          <div class="relative h-56 w-full">
+            <canvas id="monthlyChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Hired Engineers List (Given / Total / Balance) -->
+        <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-sky-300">Hired Engineers</h3>
+            <span class="text-[10px] text-slate-400">Given • Total • Balance</span>
+          </div>
+          <div id="repCrewSummaryList" class="space-y-2"></div>
+        </div>
+
+        <!-- Breakdown by Company -->
+        <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-2.5">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">By Company</h3>
+          <div id="repCompanyBreakdown" class="space-y-2"></div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Bottom Mobile Navigation Bar -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-2xl z-30 bg-slate-950/95 backdrop-blur-md border-t border-slate-800 nav-pb">
+      <div class="grid grid-cols-5 h-16">
+        <button type="button" data-tab="dashboard" class="nav-btn flex flex-col items-center justify-center gap-1 text-emerald-400 transition">
+          <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+          <span class="text-[10px] font-semibold">Home</span>
+        </button>
+        <button type="button" data-tab="shows" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 transition">
+          <i data-lucide="calendar-days" class="w-5 h-5"></i>
+          <span class="text-[10px] font-semibold">Shows</span>
+        </button>
+        <button type="button" data-tab="crew" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 transition">
+          <i data-lucide="users" class="w-5 h-5"></i>
+          <span class="text-[10px] font-semibold">Crew</span>
+        </button>
+        <button type="button" data-tab="companies" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 transition">
+          <i data-lucide="building-2" class="w-5 h-5"></i>
+          <span class="text-[10px] font-semibold">Companies</span>
+        </button>
+        <button type="button" data-tab="monthly" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 transition">
+          <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+          <span class="text-[10px] font-semibold">Monthly</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- ============ MODAL: SHOW FORM ============ -->
+  <div id="showModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full max-w-lg bg-slate-900 border border-slate-700 rounded-t-2xl sm:rounded-2xl max-h-[90vh] flex flex-col">
+      <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
+        <h3 id="showModalTitle" class="text-sm font-bold">Add Show</h3>
+        <button type="button" data-close="showModal" class="p-1 text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="showForm" class="p-4 overflow-y-auto space-y-3 text-sm">
+        <input type="hidden" id="showId" />
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Show Date *</label>
+            <input id="showDate" type="date" required class="w-full h-10 px-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-500 outline-none text-xs" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Alarm Time</label>
+            <input id="showAlarmTime" type="time" class="w-full h-10 px-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-amber-500 outline-none text-xs" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Status</label>
+            <select id="showStatus" class="w-full h-10 px-2 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-500 outline-none text-xs">
+              <option value="upcoming">Upcoming</option>
+              <option value="completed">Completed</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Show / Event Name *</label>
+          <input id="showTitle" type="text" required placeholder="e.g., Corporate Annual Day, Wedding Reception"
+            class="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-500 outline-none" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Company</label>
+            <input id="showCompanyInput" list="companyOptions" placeholder="Select or type company"
+              class="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-500 outline-none" />
+            <datalist id="companyOptions"></datalist>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Venue / Location</label>
+            <input id="showVenue" type="text" placeholder="e.g., Kalaivanar Arangam"
+              class="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-500 outline-none" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Agreed Fee (₹) *</label>
+            <input id="showFee" type="number" min="0" step="100" required placeholder="12000"
+              class="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Payment Received (₹)</label>
+            <input id="showReceived" type="number" min="0" step="100" placeholder="0"
+              class="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-500 outline-none" />
+          </div>
+        </div>
+        <div class="pt-1 border-t border-slate-800/80">
+          <p class="text-[11px] font-semibold uppercase tracking-wide text-orange-300 mb-2">My Expenses (Travel, Food &amp; Stay)</p>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Travel (₹)</label>
+              <input id="showTravel" type="number" min="0" step="50" placeholder="0"
+                class="w-full h-9 px-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-orange-500 outline-none text-xs" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Food (₹)</label>
+              <input id="showFood" type="number" min="0" step="50" placeholder="0"
+                class="w-full h-9 px-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-orange-500 outline-none text-xs" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Stay (₹)</label>
+              <input id="showStay" type="number" min="0" step="100" placeholder="0"
+                class="w-full h-9 px-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-orange-500 outline-none text-xs" />
+            </div>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Console / Notes</label>
+          <textarea id="showNotes" rows="2" placeholder="e.g., Soundcraft Ui16, FOH + 2 monitors, 7 PM soundcheck"
+            class="w-full p-3 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-500 outline-none resize-none"></textarea>
+        </div>
+        <div class="flex items-center justify-between pt-2 gap-2">
+          <button id="deleteShowBtn" type="button" class="hidden px-3 h-10 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 text-xs font-semibold">Delete</button>
+          <div class="flex gap-2 ml-auto">
+            <button type="button" data-close="showModal" class="px-4 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold">Cancel</button>
+            <button type="submit" class="px-5 h-10 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold">Save Show</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============ MODAL: CREW FORM ============ -->
+  <div id="crewModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full max-w-lg bg-slate-900 border border-slate-700 rounded-t-2xl sm:rounded-2xl max-h-[90vh] flex flex-col">
+      <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
+        <h3 id="crewModalTitle" class="text-sm font-bold">Hire Additional Engineer</h3>
+        <button type="button" data-close="crewModal" class="p-1 text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="crewForm" class="p-4 overflow-y-auto space-y-3 text-sm">
+        <input type="hidden" id="crewId" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Engineer Name *</label>
+            <input id="crewName" type="text" required placeholder="e.g., Karthik"
+              class="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 focus:border-sky-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Role *</label>
+            <input id="crewRole" type="text" list="roleOptions" required placeholder="e.g., Monitor Eng"
+              class="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 focus:border-sky-500 outline-none" />
+            <datalist id="roleOptions">
+              <option value="Monitor Engineer"></option>
+              <option value="FOH Assistant"></option>
+              <option value="Stage Tech"></option>
+              <option value="System Tech"></option>
+              <option value="RF Coordinator"></option>
+              <option value="Lighting Tech"></option>
+            </datalist>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Date *</label>
+            <input id="crewDate" type="date" required class="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 focus:border-sky-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Phone</label>
+            <input id="crewPhone" type="tel" placeholder="Optional"
+              class="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 focus:border-sky-500 outline-none" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Linked Show</label>
+          <select id="crewShowId" class="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 focus:border-sky-500 outline-none">
+            <option value="">-- General / Unlinked --</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Salary / Fee (₹) *</label>
+            <input id="crewSalary" type="number" min="0" step="100" required placeholder="2500"
+              class="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 focus:border-sky-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Paid Amount (₹)</label>
+            <input id="crewPaid" type="number" min="0" step="100" placeholder="0"
+              class="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 focus:border-sky-500 outline-none" />
+          </div>
+        </div>
+        <div class="pt-1 border-t border-slate-800/80">
+          <p class="text-[11px] font-semibold uppercase tracking-wide text-orange-300 mb-2">Crew Expenses (Travel, Food &amp; Stay)</p>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Travel (₹)</label>
+              <input id="crewTravel" type="number" min="0" step="50" placeholder="0"
+                class="w-full h-9 px-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-orange-500 outline-none text-xs" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Food (₹)</label>
+              <input id="crewFood" type="number" min="0" step="50" placeholder="0"
+                class="w-full h-9 px-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-orange-500 outline-none text-xs" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Stay (₹)</label>
+              <input id="crewStay" type="number" min="0" step="100" placeholder="0"
+                class="w-full h-9 px-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-orange-500 outline-none text-xs" />
+            </div>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Notes</label>
+          <input id="crewNotes" type="text" placeholder="e.g., GPay sent, includes travel"
+            class="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 focus:border-sky-500 outline-none" />
+        </div>
+        <div class="flex items-center justify-between pt-2 gap-2">
+          <button id="deleteCrewBtn" type="button" class="hidden px-3 h-10 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 text-xs font-semibold">Delete</button>
+          <div class="flex gap-2 ml-auto">
+            <button type="button" data-close="crewModal" class="px-4 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold">Cancel</button>
+            <button type="submit" class="px-5 h-10 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold">Save Crew</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============ MODAL: COMPANY FORM ============ -->
+  <div id="companyModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full max-w-lg bg-slate-900 border border-slate-700 rounded-t-2xl sm:rounded-2xl max-h-[90vh] flex flex-col">
+      <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
+        <h3 id="companyModalTitle" class="text-sm font-bold">Add Production Company</h3>
+        <button type="button" data-close="companyModal" class="p-1 text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="companyForm" class="p-4 overflow-y-auto space-y-3 text-sm">
+        <input type="hidden" id="companyId" />
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Company Name *</label>
+          <input id="companyName" type="text" required placeholder="e.g., EchoLive Productions"
+            class="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 focus:border-violet-500 outline-none" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Contact Person</label>
+            <input id="companyContact" type="text" placeholder="e.g., Suresh"
+              class="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 focus:border-violet-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Phone</label>
+            <input id="companyPhone" type="tel" placeholder="e.g., 98400 12345"
+              class="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 focus:border-violet-500 outline-none" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Default Day Rate (₹)</label>
+            <input id="companyRate" type="number" min="0" step="100" placeholder="10000"
+              class="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 focus:border-violet-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Payment Terms</label>
+            <input id="companyTerms" type="text" placeholder="e.g., Same day / 7 days"
+              class="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 focus:border-violet-500 outline-none" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Notes</label>
+          <input id="companyNotes" type="text" placeholder="e.g., RCF rig, outdoor concerts"
+            class="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 focus:border-violet-500 outline-none" />
+        </div>
+        <div class="flex items-center justify-between pt-2 gap-2">
+          <button id="deleteCompanyBtn" type="button" class="hidden px-3 h-10 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 text-xs font-semibold">Delete</button>
+          <div class="flex gap-2 ml-auto">
+            <button type="button" data-close="companyModal" class="px-4 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold">Cancel</button>
+            <button type="submit" class="px-5 h-10 rounded-xl bg-violet-500 hover:bg-violet-400 text-slate-950 text-xs font-bold">Save Company</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============ MODAL: BACKUP & DATA ============ -->
+  <div id="backupModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full max-w-md bg-slate-900 border border-slate-700 rounded-t-2xl sm:rounded-2xl p-4 space-y-3">
+      <div class="flex items-center justify-between pb-2 border-b border-slate-800">
+        <h3 class="text-sm font-bold">Backup &amp; Data</h3>
+        <button type="button" data-close="backupModal" class="p-1 text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <p class="text-xs text-slate-400">Your schedule, crew salaries, and company records stay saved in this browser. Export a JSON backup anytime.</p>
+      <div class="grid grid-cols-1 gap-2">
+        <button id="exportJsonBtn" type="button" class="h-11 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 flex items-center justify-between text-sm font-medium">
+          <span class="flex items-center gap-2"><i data-lucide="download" class="w-4 h-4 text-emerald-400"></i> Export Full Backup (JSON)</span>
+          <i data-lucide="chevron-right" class="w-4 h-4 text-slate-500"></i>
+        </button>
+        <label class="h-11 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 flex items-center justify-between text-sm font-medium cursor-pointer">
+          <span class="flex items-center gap-2"><i data-lucide="upload" class="w-4 h-4 text-sky-400"></i> Import Backup (JSON)</span>
+          <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" />
+          <i data-lucide="chevron-right" class="w-4 h-4 text-slate-500"></i>
+        </label>
+        <button id="clearAllDataBtn" type="button" class="h-11 px-4 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 flex items-center justify-between text-sm font-medium text-rose-300">
+          <span class="flex items-center gap-2"><i data-lucide="trash-2" class="w-4 h-4"></i> Clear All Data (Start Fresh)</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ MODAL: CONFIRM ============ -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-[60] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-xs bg-slate-900 border border-slate-700 rounded-2xl p-4 space-y-3 text-center">
+      <h4 id="confirmTitle" class="text-sm font-bold text-white">Are you sure?</h4>
+      <p id="confirmMessage" class="text-xs text-slate-400">This action cannot be undone.</p>
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button id="confirmCancelBtn" type="button" class="h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold">Cancel</button>
+        <button id="confirmOkBtn" type="button" class="h-9 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-bold">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ MODAL: REMINDERS & ALARM SETTINGS ============ -->
+  <div id="remindersModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full max-w-md bg-slate-900 border border-slate-700 rounded-t-2xl sm:rounded-2xl max-h-[85vh] flex flex-col">
+      <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
+        <h3 class="text-sm font-bold flex items-center gap-2"><i data-lucide="alarm-clock" class="w-4 h-4 text-amber-400"></i> Daily Show Reminders</h3>
+        <button type="button" data-close="remindersModal" class="p-1 text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-4 overflow-y-auto space-y-3 text-sm">
+        <div class="flex items-center justify-between rounded-xl bg-slate-950/70 border border-slate-800 px-3 py-2.5">
+          <div>
+            <p class="text-xs font-semibold text-white">Alarm Sound Chime</p>
+            <p class="text-[11px] text-slate-400">Play a tone when a show reminder pops up</p>
+          </div>
+          <label class="inline-flex items-center cursor-pointer">
+            <input id="alarmSoundToggle" type="checkbox" class="sr-only peer" />
+            <div class="w-10 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:bg-amber-500 relative transition">
+              <div class="w-4 h-4 bg-white rounded-full absolute top-0.5 left-0.5 transition peer-checked:translate-x-5"></div>
+            </div>
+          </label>
+        </div>
+
+        <div class="space-y-1.5">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Today's Scheduled Shows</p>
+          <div id="todayRemindersList" class="space-y-2"></div>
+        </div>
+
+        <div class="space-y-1.5">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Upcoming Alarms</p>
+          <div id="upcomingAlarmsList" class="space-y-1.5"></div>
+        </div>
+
+        <div class="pt-2 border-t border-slate-800 flex gap-2">
+          <button id="testAlarmBtn" type="button" class="flex-1 h-9 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 text-xs font-bold flex items-center justify-center gap-1.5">
+            <i data-lucide="bell-ring" class="w-3.5 h-3.5"></i>
+            Test Popup &amp; Sound
+          </button>
+        </div>
+        <p class="text-[10px] text-slate-500 leading-relaxed">Reminder popups trigger automatically while SoundLedger is open on the show date at your set alarm time.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ MODAL: ALARM POPUP ============ -->
+  <div id="alarmPopupModal" class="hidden fixed inset-0 z-[80] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-slate-900 border-2 border-amber-500/70 rounded-2xl p-5 space-y-4 shadow-2xl shadow-amber-500/20 text-center">
+      <div class="w-12 h-12 mx-auto rounded-full bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 animate-pulse">
+        <i data-lucide="bell-ring" class="w-6 h-6"></i>
+      </div>
+      <div class="space-y-1">
+        <p id="alarmPopupTag" class="text-[11px] font-bold uppercase tracking-wider text-amber-300">Show Reminder</p>
+        <h3 id="alarmPopupTitle" class="text-lg font-extrabold text-white">Event Name</h3>
+        <p id="alarmPopupMeta" class="text-xs text-slate-300">Venue • Company • Time</p>
+      </div>
+      <div id="alarmPopupCrew" class="hidden text-left text-xs bg-slate-950/70 border border-slate-800 rounded-xl px-3 py-2 space-y-1"></div>
+      <div id="alarmPopupNotes" class="hidden text-xs text-slate-300 bg-slate-950/70 border border-slate-800 rounded-xl px-3 py-2"></div>
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button id="alarmSnoozeBtn" type="button" class="h-10 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">Snooze 10 min</button>
+        <button id="alarmDismissBtn" type="button" class="h-10 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold">Dismiss</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-[70] px-4 py-2 rounded-full bg-emerald-500 text-slate-950 text-xs font-bold shadow-xl transition-opacity"></div>
+
+  <script>
+    const STORAGE_KEY = 'soundledger_v1_data';
+    const INR = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
+    const fmtINR = (n) => INR.format(Number(n) || 0);
+    const uid = () => 'id_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+
+    function defaultSampleData() {
+      return {
+        isSample: true,
+        bannerDismissed: false,
+        companies: [
+          { id: 'c1', name: 'Decibel Events', contact: 'Ramesh', phone: '98401 11223', defaultRate: 12000, terms: 'Same day / 3 days', notes: 'Line array & corporate shows' },
+          { id: 'c2', name: 'Vibe Audio Crew', contact: 'Arjun', phone: '98842 44556', defaultRate: 10000, terms: 'Weekly settlement', notes: 'Weddings & live bands' },
+          { id: 'c3', name: 'Grace Fellowship', contact: 'Pastor David', phone: '94440 77889', defaultRate: 7500, terms: 'On event day', notes: 'Monthly worship & conferences' }
+        ],
+        shows: [
+          { id: 's1', date: '2026-10-18', title: 'Tech Summit Keynote', companyId: 'c1', venue: 'ITC Grand Chola', fee: 14000, received: 14000, status: 'completed', notes: 'FOH mix, 6 wireless mics' },
+          { id: 's2', date: '2026-10-25', title: 'Autumn Worship Night', companyId: 'c3', venue: 'Anna Nagar Hall', fee: 8000, received: 8000, status: 'completed', notes: 'Soundcraft Ui16 + stream feed' },
+          { id: 's3', date: '2026-11-07', title: 'Reception Live Band', companyId: 'c2', venue: 'MRC Nagar', fee: 12000, received: 12000, status: 'completed', notes: '8-piece band, RCF HDL 20-A' },
+          { id: 's4', date: '2026-11-21', title: 'Annual Corporate Gala', companyId: 'c1', venue: 'Leela Palace', fee: 15000, received: 10000, status: 'completed', notes: 'Balance ₹5,000 pending' },
+          { id: 's5', date: '2026-12-05', title: 'College Cultural Fest', companyId: 'c1', venue: 'Guindy Campus', fee: 13500, received: 13500, travel: 600, food: 350, stay: 0, status: 'completed', notes: '2 stages, Smaart tuning' },
+          { id: 's6', date: '2026-12-12', title: 'Christmas Carol Night', companyId: 'c3', venue: 'Main Auditorium', fee: 8500, received: 4000, status: 'completed', notes: 'Choir + live keyboard' },
+          { id: 's7', date: '2026-12-24', title: 'Christmas Eve Service', companyId: 'c3', venue: 'Main Auditorium', fee: 9000, received: 0, alarmTime: '15:30', status: 'upcoming', notes: 'Soundcheck 5:00 PM' },
+          { id: 's8', date: '2026-12-31', title: 'New Year Live Concert', companyId: 'c2', venue: 'ECR Beach Arena', fee: 18000, received: 5000, travel: 1200, food: 500, stay: 2000, alarmTime: '14:00', status: 'upcoming', notes: 'Advance received ₹5,000' }
+        ],
+        crew: [
+          { id: 'w1', name: 'Karthik', role: 'Monitor Engineer', date: '2026-11-07', showId: 's3', salary: 3000, paid: 3000, phone: '90030 11122', notes: 'Paid via GPay' },
+          { id: 'w2', name: 'Praveen', role: 'Stage Tech', date: '2026-11-21', showId: 's4', salary: 2000, paid: 2000, phone: '90030 33344', notes: 'Patching & mic swap' },
+          { id: 'w3', name: 'Karthik', role: 'FOH Assistant', date: '2026-12-05', showId: 's5', salary: 3000, paid: 3000, travel: 300, food: 200, stay: 0, phone: '90030 11122', notes: 'Settled same night' },
+          { id: 'w4', name: 'Surya', role: 'RF Coordinator', date: '2026-12-05', showId: 's5', salary: 2500, paid: 0, phone: '90030 55566', notes: 'Pay on Friday' },
+          { id: 'w5', name: 'Praveen', role: 'Stage Tech', date: '2026-12-31', showId: 's8', salary: 2500, paid: 0, travel: 500, food: 300, stay: 1200, phone: '90030 33344', notes: 'Booked for NYE show' }
+        ]
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.shows) && Array.isArray(parsed.crew) && Array.isArray(parsed.companies)) {
+            return parsed;
+          }
+        }
+      } catch (e) {}
+      return defaultSampleData();
+    }
+
+    let state = loadState();
+    let activeTab = 'dashboard';
+    let dashMonth = '2026-12';
+    let showFilterStatus = 'all';
+    let showFilterCompanyId = null;
+    let crewFilterName = null;
+    let showsViewMode = 'calendar';
+    let calMonth = '2026-12';
+    let calSelectedDate = new Date().toISOString().slice(0, 10);
+    let monthlyChartInstance = null;
+    let confirmCallback = null;
+    let alarmInterval = null;
+    let firedAlarmsSession = {};
+    let snoozedAlarms = {};
+    let activeAlarmShowId = null;
+
+    function fmtTime12(hhmm) {
+      if (!hhmm || !hhmm.includes(':')) return '';
+      const [h, m] = hhmm.split(':').map(Number);
+      const ampm = h >= 12 ? 'PM' : 'AM';
+      const h12 = h % 12 || 12;
+      return `${h12}:${String(m).padStart(2, '0')} ${ampm}`;
+    }
+
+    function crewDetailsForShowHtml(showId) {
+      if (!showId) return '';
+      const crewList = state.crew.filter(w => w.showId === showId);
+      if (!crewList.length) return '';
+      return `<div class="pt-1.5 mt-1.5 border-t border-slate-800/80 space-y-1">
+        <p class="text-[10px] font-semibold uppercase tracking-wide text-sky-300 flex items-center gap-1"><i data-lucide="users" class="w-3 h-3"></i>Crew (${crewList.length})</p>
+        ${crewList.map(w => {
+          const pend = Math.max(0, (Number(w.salary) || 0) - (Number(w.paid) || 0));
+          return `<div class="flex items-center justify-between gap-2 text-[11px] bg-slate-900/70 px-2 py-1 rounded-lg">
+            <div class="min-w-0">
+              <span class="font-semibold text-slate-100">${escapeHtml(w.name)}</span>
+              <span class="text-slate-400"> • ${escapeHtml(w.role)}</span>
+              ${w.phone ? `<span class="text-sky-300/90"> • ${escapeHtml(w.phone)}</span>` : ''}
+            </div>
+            <span class="shrink-0 font-bold ${pend > 0 ? 'text-amber-300' : 'text-emerald-400'}">${pend > 0 ? 'Due ' + fmtINR(pend) : 'Paid'}</span>
+          </div>`;
+        }).join('')}
+      </div>`;
+    }
+
+    function alarmBadgeHtml(s) {
+      if (!s || !s.alarmTime || s.status === 'cancelled') return '';
+      return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/25 text-[10px] font-semibold"><i data-lucide="alarm-clock" class="w-2.5 h-2.5"></i>${fmtTime12(s.alarmTime)}</span>`;
+    }
+
+    function playAlarmChime() {
+      if (state.alarmSound === false) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const notes = [880, 1174.66, 880, 1174.66];
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.001, ctx.currentTime + idx * 0.22);
+          gain.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + idx * 0.22 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.22 + 0.2);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + idx * 0.22);
+          osc.stop(ctx.currentTime + idx * 0.22 + 0.21);
+        });
+      } catch (e) {}
+    }
+
+    function showAlarmPopup(showObj, tagLabel = 'Show Reminder') {
+      activeAlarmShowId = showObj.id || null;
+      const comp = showObj.companyId ? getCompany(showObj.companyId) : null;
+      document.getElementById('alarmPopupTag').textContent = tagLabel;
+      document.getElementById('alarmPopupTitle').textContent = showObj.title || 'Scheduled Show';
+      const metaParts = [formatDate(showObj.date)];
+      if (showObj.alarmTime) metaParts.push(fmtTime12(showObj.alarmTime));
+      if (showObj.venue) metaParts.push(showObj.venue);
+      if (comp) metaParts.push(comp.name);
+      document.getElementById('alarmPopupMeta').textContent = metaParts.join(' • ');
+      const crewEl = document.getElementById('alarmPopupCrew');
+      const crewHtml = crewDetailsForShowHtml(showObj.id);
+      if (crewHtml) {
+        crewEl.innerHTML = crewHtml.replace('pt-1.5 mt-1.5 border-t border-slate-800/80 ', '');
+        crewEl.classList.remove('hidden');
+      } else {
+        crewEl.classList.add('hidden');
+      }
+      const notesEl = document.getElementById('alarmPopupNotes');
+      if (showObj.notes) {
+        notesEl.textContent = showObj.notes;
+        notesEl.classList.remove('hidden');
+      } else {
+        notesEl.classList.add('hidden');
+      }
+      openModal('alarmPopupModal');
+      playAlarmChime();
+    }
+
+    function renderRemindersUI() {
+      const todayIso = new Date().toISOString().slice(0, 10);
+      const todayShows = state.shows.filter(s => s.date === todayIso && s.status !== 'cancelled');
+      const badge = document.getElementById('remindersBadge');
+      if (todayShows.length > 0) {
+        badge.textContent = todayShows.length;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+
+      document.getElementById('alarmSoundToggle').checked = state.alarmSound !== false;
+
+      const todayEl = document.getElementById('todayRemindersList');
+      if (!todayShows.length) {
+        todayEl.innerHTML = `<div class="rounded-xl bg-slate-950/50 border border-dashed border-slate-800 p-3 text-xs text-slate-400 text-center">No shows scheduled for today (${formatDate(todayIso)}).</div>`;
+      } else {
+        todayEl.innerHTML = todayShows.map(s => `
+          <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-white truncate">${escapeHtml(s.title)}</p>
+                <p class="text-[11px] text-slate-400 truncate">${s.venue ? escapeHtml(s.venue) : 'Venue TBD'}</p>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${s.alarmTime ? `<span class="px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-300 text-[10px] font-bold">${fmtTime12(s.alarmTime)}</span>` : '<span class="text-[10px] text-slate-500">No alarm</span>'}
+                <button type="button" data-edit-show="${s.id}" data-close-reminders="1" class="p-1 rounded bg-slate-800 text-slate-300 hover:bg-slate-700"><i data-lucide="pencil" class="w-3 h-3"></i></button>
+              </div>
+            </div>
+            ${crewDetailsForShowHtml(s.id)}
+          </div>`).join('');
+      }
+
+      const upcomingAlarms = state.shows
+        .filter(s => s.status !== 'cancelled' && s.alarmTime && s.date >= todayIso)
+        .sort((a, b) => a.date.localeCompare(b.date) || (a.alarmTime || '').localeCompare(b.alarmTime || ''))
+        .slice(0, 6);
+      const upEl = document.getElementById('upcomingAlarmsList');
+      if (!upcomingAlarms.length) {
+        upEl.innerHTML = `<p class="text-xs text-slate-500">No upcoming alarms set. Edit any show to add an alarm time.</p>`;
+      } else {
+        upEl.innerHTML = upcomingAlarms.map(s => `
+          <div class="rounded-xl bg-slate-950/50 border border-slate-800/80 px-2.5 py-2 text-xs">
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="font-semibold text-slate-200 truncate">${escapeHtml(s.title)}</p>
+                <p class="text-[10px] text-slate-400">${formatDate(s.date)}${s.venue ? ' • ' + escapeHtml(s.venue) : ''}</p>
+              </div>
+              <span class="text-amber-300 font-bold text-[11px] shrink-0">${fmtTime12(s.alarmTime)}</span>
+            </div>
+            ${crewDetailsForShowHtml(s.id)}
+          </div>`).join('');
+      }
+    }
+
+    function checkScheduledAlarms() {
+      const now = new Date();
+      const todayIso = now.toISOString().slice(0, 10);
+      const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const nowMs = Date.now();
+
+      for (const s of state.shows) {
+        if (s.status === 'cancelled' || !s.alarmTime || s.date !== todayIso) continue;
+        if (snoozedAlarms[s.id] && nowMs >= snoozedAlarms[s.id]) {
+          delete snoozedAlarms[s.id];
+          showAlarmPopup(s, 'Snoozed Show Reminder');
+          return;
+        }
+        const key = `${s.id}_${todayIso}_${s.alarmTime}`;
+        if (s.alarmTime === hhmm && !firedAlarmsSession[key]) {
+          firedAlarmsSession[key] = true;
+          showAlarmPopup(s, 'Daily Show Alarm');
+          return;
+        }
+      }
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function toast(msg, isError = false) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = `fixed bottom-20 left-1/2 -translate-x-1/2 z-[70] px-4 py-2 rounded-full text-xs font-bold shadow-xl transition-opacity ${isError ? 'bg-rose-500 text-white' : 'bg-emerald-500 text-slate-950'}`;
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    function monthLabel(ym) {
+      if (ym === 'all') return 'All Months';
+      const [y, m] = ym.split('-').map(Number);
+      const d = new Date(y, m - 1, 1);
+      return d.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+    }
+
+    function shortMonthLabel(ym) {
+      const [y, m] = ym.split('-').map(Number);
+      const d = new Date(y, m - 1, 1);
+      return d.toLocaleDateString('en-IN', { month: 'short', year: '2-digit' });
+    }
+
+    function formatDate(iso) {
+      if (!iso) return '—';
+      const [y, m, d] = iso.split('-').map(Number);
+      return new Date(y, m - 1, d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+    }
+
+    function shiftMonth(ym, delta) {
+      const [y, m] = ym.split('-').map(Number);
+      const d = new Date(y, m - 1 + delta, 1);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function getCompany(id) {
+      return state.companies.find(c => c.id === id) || null;
+    }
+
+    function getShow(id) {
+      return state.shows.find(s => s.id === id) || null;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    function getAllMonths() {
+      const set = new Set([dashMonth, '2026-12']);
+      state.shows.forEach(s => s.date && set.add(s.date.slice(0, 7)));
+      state.crew.forEach(w => w.date && set.add(w.date.slice(0, 7)));
+      return Array.from(set).sort().reverse();
+    }
+
+    function titheCalc(amount) {
+      return Math.round((Number(amount) || 0) * 0.1);
+    }
+
+    function expTotal(obj) {
+      return (Number(obj && obj.travel) || 0) + (Number(obj && obj.food) || 0) + (Number(obj && obj.stay) || 0);
+    }
+
+    function expBreakdownHtml(obj) {
+      const t = Number(obj && obj.travel) || 0;
+      const f = Number(obj && obj.food) || 0;
+      const st = Number(obj && obj.stay) || 0;
+      const total = t + f + st;
+      if (total <= 0) return '';
+      const parts = [];
+      if (t > 0) parts.push(`Travel ${fmtINR(t)}`);
+      if (f > 0) parts.push(`Food ${fmtINR(f)}`);
+      if (st > 0) parts.push(`Stay ${fmtINR(st)}`);
+      return `<div class="flex items-center justify-between gap-2 text-[11px] bg-slate-950/60 border border-slate-800/80 px-2.5 py-1.5 rounded-lg">
+        <span class="text-slate-400 truncate">${parts.join(' • ')}</span>
+        <span class="text-orange-300 font-bold shrink-0">Exp ${fmtINR(total)}</span>
+      </div>`;
+    }
+
+    function payBadge(agreed, received) {
+      const a = Number(agreed) || 0;
+      const r = Number(received) || 0;
+      if (a > 0 && r >= a) return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">PAID</span>`;
+      if (r > 0 && r < a) return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/25">PARTIAL</span>`;
+      return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-300 border border-rose-500/25">PENDING</span>`;
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function askConfirm(title, message, onOk) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      confirmCallback = onOk;
+      openModal('confirmModal');
+    }
+
+    // ============ SWITCH TABS ============
+    function switchTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.getElementById(`tab-${tab}`).classList.add('active');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isActive = btn.dataset.tab === tab;
+        btn.classList.toggle('text-emerald-400', isActive);
+        btn.classList.toggle('text-slate-400', !isActive);
+      });
+
+      const addLabel = document.getElementById('quickAddLabel');
+      const subtitle = document.getElementById('headerSubtitle');
+      if (tab === 'crew') { addLabel.textContent = 'Crew'; subtitle.textContent = 'Hired Engineers & Salaries'; }
+      else if (tab === 'companies') { addLabel.textContent = 'Company'; subtitle.textContent = 'Production Houses & Clients'; }
+      else if (tab === 'monthly') { addLabel.textContent = 'Show'; subtitle.textContent = 'Monthly Payment Report'; }
+      else if (tab === 'shows') { addLabel.textContent = 'Show'; subtitle.textContent = 'All Shows & Payments'; }
+      else { addLabel.textContent = 'Show'; subtitle.textContent = 'Schedule & Payments'; }
+
+      renderAll();
+    }
+
+    // ============ RENDER FUNCTIONS ============
+    function renderAll() {
+      const banner = document.getElementById('sampleBanner');
+      banner.classList.toggle('hidden', !(state.isSample && !state.bannerDismissed));
+
+      populateMonthSelects();
+      renderDashboard();
+      renderShows();
+      renderCrew();
+      renderCompanies();
+      renderRemindersUI();
+      if (activeTab === 'monthly') renderMonthlyReport();
+      lucide.createIcons();
+    }
+
+    function populateMonthSelects() {
+      const months = getAllMonths();
+      const sf = document.getElementById('showsMonthFilter');
+      const prevSf = sf.value || 'all';
+      sf.innerHTML = `<option value="all">All Months</option>` + months.map(m => `<option value="${m}">${shortMonthLabel(m)}</option>`).join('');
+      sf.value = months.includes(prevSf) || prevSf === 'all' ? prevSf : 'all';
+
+      const rm = document.getElementById('reportMonthSelect');
+      const prevRm = rm.value || dashMonth;
+      rm.innerHTML = months.map(m => `<option value="${m}">${monthLabel(m)}</option>`).join('') + `<option value="all">All Time Summary</option>`;
+      rm.value = months.includes(prevRm) || prevRm === 'all' ? prevRm : dashMonth;
+
+      const dl = document.getElementById('companyOptions');
+      dl.innerHTML = state.companies.map(c => `<option value="${escapeHtml(c.name)}"></option>`).join('');
+    }
+
+    function renderDashboard() {
+      document.getElementById('dashMonthTitle').textContent = monthLabel(dashMonth);
+      const monthShows = state.shows.filter(s => s.date.startsWith(dashMonth) && s.status !== 'cancelled');
+      const monthCrew = state.crew.filter(w => w.date.startsWith(dashMonth));
+
+      const showReceived = monthShows.reduce((a, s) => a + (Number(s.received) || 0), 0);
+      const showAgreed = monthShows.reduce((a, s) => a + (Number(s.fee) || 0), 0);
+      const showPending = Math.max(0, showAgreed - showReceived);
+      const myExp = monthShows.reduce((a, s) => a + expTotal(s), 0);
+      const crewExp = monthCrew.reduce((a, w) => a + expTotal(w), 0);
+      const crewPaid = monthCrew.reduce((a, w) => a + (Number(w.paid) || 0), 0);
+      const crewPending = monthCrew.reduce((a, w) => a + Math.max(0, (Number(w.salary) || 0) - (Number(w.paid) || 0)), 0);
+
+      document.getElementById('kpiNetReceived').textContent = fmtINR(showReceived - crewPaid - myExp - crewExp);
+      document.getElementById('kpiShowsCount').textContent = `${monthShows.length} show${monthShows.length === 1 ? '' : 's'}`;
+      document.getElementById('kpiShowReceived').textContent = fmtINR(showReceived);
+      document.getElementById('kpiTithe').textContent = fmtINR(titheCalc(showReceived));
+      document.getElementById('kpiShowPending').textContent = fmtINR(showPending);
+      document.getElementById('kpiCrewPaid').textContent = fmtINR(crewPaid);
+
+      // Pending alerts
+      const alerts = [];
+      if (showPending > 0) {
+        alerts.push(`
+          <button type="button" data-goto-unpaid="shows" class="w-full px-3.5 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25 flex items-center justify-between text-left hover:bg-amber-500/15 transition">
+            <span class="flex items-center gap-2 text-xs text-amber-200 font-medium">
+              <i data-lucide="clock" class="w-4 h-4 text-amber-400"></i>
+              ${fmtINR(showPending)} pending from shows
+            </span>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-amber-400"></i>
+          </button>`);
+      }
+      if (crewPending > 0) {
+        alerts.push(`
+          <button type="button" data-goto-unpaid="crew" class="w-full px-3.5 py-2.5 rounded-xl bg-sky-500/10 border border-sky-500/25 flex items-center justify-between text-left hover:bg-sky-500/15 transition">
+            <span class="flex items-center gap-2 text-xs text-sky-200 font-medium">
+              <i data-lucide="wallet" class="w-4 h-4 text-sky-400"></i>
+              ${fmtINR(crewPending)} crew salary unpaid
+            </span>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-sky-400"></i>
+          </button>`);
+      }
+      document.getElementById('dashPendingAlerts').innerHTML = alerts.join('');
+
+      // Recent / month shows
+      const sorted = [...monthShows].sort((a, b) => a.date.localeCompare(b.date));
+      const container = document.getElementById('dashRecentShows');
+      if (!sorted.length) {
+        container.innerHTML = `<div class="rounded-xl bg-slate-900/70 border border-dashed border-slate-800 p-6 text-center text-xs text-slate-400">No shows logged for ${monthLabel(dashMonth)}. Tap <b>+ Show</b> to add one.</div>`;
+      } else {
+        container.innerHTML = sorted.slice(0, 6).map(renderShowCardCompact).join('');
+      }
+    }
+
+    function renderShowCardCompact(s) {
+      const comp = getCompany(s.companyId);
+      const pending = Math.max(0, (Number(s.fee) || 0) - (Number(s.received) || 0));
+      return `
+        <div class="rounded-xl bg-slate-900 border border-slate-800 p-3 flex items-center justify-between gap-3 hover:border-slate-700 cursor-pointer transition" data-edit-show="${s.id}">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold text-slate-100 truncate">${escapeHtml(s.title)}</span>
+              ${s.status === 'upcoming' ? '<span class="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 text-[9px] font-bold">UPCOMING</span>' : ''}
+            </div>
+            <p class="text-[11px] text-slate-400 truncate mt-0.5">${formatDate(s.date)}${comp ? ' • ' + escapeHtml(comp.name) : ''}</p>
+          </div>
+          <div class="text-right shrink-0">
+            <p class="text-xs font-bold text-white">${fmtINR(s.fee)}</p>
+            <p class="text-[10px] font-semibold ${pending > 0 ? 'text-amber-400' : 'text-emerald-400'}">${pending > 0 ? 'Due ' + fmtINR(pending) : 'Paid'}</p>
+          </div>
+        </div>`;
+    }
+
+    function renderShowsCalendar() {
+      const isCal = showsViewMode === 'calendar';
+      document.getElementById('showsCalendarWrap').classList.toggle('hidden', !isCal);
+      document.getElementById('showsListWrap').classList.toggle('hidden', isCal);
+      document.getElementById('viewCalendarBtn').className = isCal
+        ? 'flex-1 h-8 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 bg-emerald-500 text-slate-950 transition'
+        : 'flex-1 h-8 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 text-slate-300 hover:text-white transition';
+      document.getElementById('viewListBtn').className = !isCal
+        ? 'flex-1 h-8 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 bg-emerald-500 text-slate-950 transition'
+        : 'flex-1 h-8 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 text-slate-300 hover:text-white transition';
+
+      document.getElementById('calMonthTitle').textContent = monthLabel(calMonth);
+      const [y, m] = calMonth.split('-').map(Number);
+      const firstDow = new Date(y, m - 1, 1).getDay();
+      const daysInMonth = new Date(y, m, 0).getDate();
+      const todayIso = new Date().toISOString().slice(0, 10);
+
+      const showsByDate = new Map();
+      state.shows.forEach(sh => {
+        if (!sh.date || !sh.date.startsWith(calMonth)) return;
+        if (!showsByDate.has(sh.date)) showsByDate.set(sh.date, []);
+        showsByDate.get(sh.date).push(sh);
+      });
+
+      const cells = [];
+      for (let i = 0; i < firstDow; i++) {
+        cells.push(`<div class="h-12 rounded-xl bg-slate-950/30"></div>`);
+      }
+      for (let day = 1; day <= daysInMonth; day++) {
+        const iso = `${calMonth}-${String(day).padStart(2, '0')}`;
+        const dayShows = showsByDate.get(iso) || [];
+        const isSelected = iso === calSelectedDate;
+        const isToday = iso === todayIso;
+
+        const dots = dayShows.slice(0, 3).map(sh => {
+          if (sh.status === 'cancelled') return `<span class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>`;
+          const pend = (Number(sh.fee) || 0) - (Number(sh.received) || 0);
+          if (pend <= 0) return `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>`;
+          if (sh.status === 'upcoming' && (Number(sh.received) || 0) === 0) return `<span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span>`;
+          return `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>`;
+        }).join('');
+
+        const cls = isSelected
+          ? 'bg-emerald-500/20 border-emerald-400 text-white'
+          : dayShows.length
+            ? 'bg-slate-800/80 border-slate-700 text-white hover:border-slate-500'
+            : 'bg-slate-950/50 border-slate-800/60 text-slate-300 hover:bg-slate-800/50';
+
+        cells.push(`
+          <button type="button" data-cal-date="${iso}" class="h-12 rounded-xl border flex flex-col items-center justify-center gap-0.5 transition ${cls}">
+            <span class="text-xs font-bold leading-none ${isToday && !isSelected ? 'text-emerald-400 underline underline-offset-2' : ''}">${day}</span>
+            <span class="flex items-center justify-center gap-0.5 h-2">${dots || ''}</span>
+          </button>`);
+      }
+      document.getElementById('calendarGrid').innerHTML = cells.join('');
+
+      document.getElementById('calSelectedTitle').textContent = formatDate(calSelectedDate);
+      const selShows = state.shows.filter(sh => sh.date === calSelectedDate);
+      const selContainer = document.getElementById('calSelectedShows');
+      if (!selShows.length) {
+        selContainer.innerHTML = `<div class="rounded-xl bg-slate-900/70 border border-dashed border-slate-800 p-5 text-center text-xs text-slate-400">No shows on ${formatDate(calSelectedDate)}.</div>`;
+      } else {
+        selContainer.innerHTML = selShows.map(s => {
+          const comp = getCompany(s.companyId);
+          const pending = Math.max(0, (Number(s.fee) || 0) - (Number(s.received) || 0));
+          const crewCount = state.crew.filter(w => w.showId === s.id).length;
+          return `
+            <div class="rounded-2xl bg-slate-900 border border-slate-800 p-3.5 space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <h4 class="text-sm font-bold text-white truncate">${escapeHtml(s.title)}</h4>
+                    ${s.status === 'cancelled' ? '<span class="px-1.5 py-0.5 rounded bg-slate-700 text-slate-300 text-[9px] font-bold">CANCELLED</span>' : payBadge(s.fee, s.received)} ${alarmBadgeHtml(s)}
+                  </div>
+                  <p class="text-xs text-slate-400 mt-0.5">${comp ? escapeHtml(comp.name) : 'Direct'}${s.venue ? ' • ' + escapeHtml(s.venue) : ''}</p>
+                </div>
+                <button type="button" data-edit-show="${s.id}" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 shrink-0" title="Edit Show">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+              ${expBreakdownHtml(s)}
+              ${s.notes ? `<p class="text-xs text-slate-400 bg-slate-950/60 px-2.5 py-1.5 rounded-lg">${escapeHtml(s.notes)}</p>` : ''}
+              <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-800/80 text-xs">
+                <div class="flex items-center gap-3">
+                  <span class="text-slate-300">Fee: <b class="text-white">${fmtINR(s.fee)}</b></span>
+                  <span class="text-slate-300">Recv: <b class="text-emerald-400">${fmtINR(s.received)}</b></span>
+                  ${(Number(s.received) || 0) > 0 ? `<span class="text-slate-300">Tithe: <b class="text-indigo-300">${fmtINR(titheCalc(s.received))}</b></span>` : ''}
+                  ${crewCount > 0 ? `<span class="text-sky-300 text-[11px] flex items-center gap-1"><i data-lucide="users" class="w-3 h-3"></i>${crewCount}</span>` : ''}
+                </div>
+                ${pending > 0 && s.status !== 'cancelled'
+                  ? `<button type="button" data-mark-show-paid="${s.id}" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-[11px] font-bold shrink-0">Mark Paid</button>`
+                  : `<span class="text-[11px] text-slate-500 font-medium">${s.status === 'cancelled' ? 'Cancelled' : 'Settled'}</span>`}
+              </div>
+            </div>`;
+        }).join('');
+      }
+    }
+
+    function renderShows() {
+      renderShowsCalendar();
+      const q = document.getElementById('showsSearch').value.trim().toLowerCase();
+      const monthF = document.getElementById('showsMonthFilter').value;
+
+      // Chips visual
+      document.querySelectorAll('.show-chip').forEach(ch => {
+        const active = ch.dataset.showFilter === showFilterStatus;
+        ch.className = active
+          ? 'show-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-500 text-slate-950 shrink-0'
+          : 'show-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-900 text-slate-300 border border-slate-800 shrink-0';
+      });
+
+      const compBanner = document.getElementById('companyFilterBanner');
+      if (showFilterCompanyId) {
+        const c = getCompany(showFilterCompanyId);
+        document.getElementById('companyFilterText').textContent = `Showing shows for ${c ? c.name : 'company'}`;
+        compBanner.classList.remove('hidden');
+      } else {
+        compBanner.classList.add('hidden');
+      }
+
+      let list = state.shows.filter(s => {
+        if (monthF !== 'all' && !s.date.startsWith(monthF)) return false;
+        if (showFilterCompanyId && s.companyId !== showFilterCompanyId) return false;
+        const pending = (Number(s.fee) || 0) - (Number(s.received) || 0);
+        if (showFilterStatus === 'upcoming' && s.status !== 'upcoming') return false;
+        if (showFilterStatus === 'unpaid' && !(pending > 0 && s.status !== 'cancelled')) return false;
+        if (showFilterStatus === 'paid' && !(pending <= 0 && s.status !== 'cancelled')) return false;
+        if (q) {
+          const comp = getCompany(s.companyId);
+          const hay = `${s.title} ${s.venue || ''} ${s.notes || ''} ${comp ? comp.name : ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      }).sort((a, b) => b.date.localeCompare(a.date));
+
+      const container = document.getElementById('showsList');
+      if (!list.length) {
+        container.innerHTML = `<div class="rounded-xl bg-slate-900/70 border border-dashed border-slate-800 p-8 text-center text-xs text-slate-400">No matching shows found.</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map(s => {
+        const comp = getCompany(s.companyId);
+        const crewCount = state.crew.filter(w => w.showId === s.id).length;
+        const pending = Math.max(0, (Number(s.fee) || 0) - (Number(s.received) || 0));
+        return `
+          <div class="rounded-2xl bg-slate-900 border border-slate-800 p-3.5 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h4 class="text-sm font-bold text-white truncate">${escapeHtml(s.title)}</h4>
+                  ${s.status === 'cancelled' ? '<span class="px-1.5 py-0.5 rounded bg-slate-700 text-slate-300 text-[9px] font-bold">CANCELLED</span>' : payBadge(s.fee, s.received)} ${alarmBadgeHtml(s)}
+                </div>
+                <p class="text-xs text-slate-400 mt-0.5 flex items-center gap-1.5 flex-wrap">
+                  <span>${formatDate(s.date)}</span>
+                  ${comp ? `<span class="text-slate-600">•</span><span class="text-violet-300 font-medium">${escapeHtml(comp.name)}</span>` : ''}
+                  ${s.venue ? `<span class="text-slate-600">•</span><span>${escapeHtml(s.venue)}</span>` : ''}
+                </p>
+              </div>
+              <button type="button" data-edit-show="${s.id}" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 shrink-0" title="Edit Show">
+                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            ${expBreakdownHtml(s)}
+            ${s.notes ? `<p class="text-xs text-slate-400 bg-slate-950/60 px-2.5 py-1.5 rounded-lg">${escapeHtml(s.notes)}</p>` : ''}
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-800/80 text-xs">
+              <div class="flex items-center gap-3 flex-wrap">
+                <span class="text-slate-300">Fee: <b class="text-white">${fmtINR(s.fee)}</b></span>
+                <span class="text-slate-300">Recv: <b class="text-emerald-400">${fmtINR(s.received)}</b></span>
+                ${(Number(s.received) || 0) > 0 ? `<span class="text-slate-300">Tithe: <b class="text-indigo-300">${fmtINR(titheCalc(s.received))}</b></span>` : ''}
+                ${crewCount > 0 ? `<span class="text-sky-300 text-[11px] flex items-center gap-1"><i data-lucide="users" class="w-3 h-3"></i>${crewCount}</span>` : ''}
+              </div>
+              ${pending > 0 && s.status !== 'cancelled'
+                ? `<button type="button" data-mark-show-paid="${s.id}" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-[11px] font-bold shrink-0">Mark Paid</button>`
+                : `<span class="text-[11px] text-slate-500 font-medium">${s.status === 'cancelled' ? 'Cancelled' : 'Settled'}</span>`}
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function renderCrew() {
+      const totalSal = state.crew.reduce((a, w) => a + (Number(w.salary) || 0), 0);
+      const totalExp = state.crew.reduce((a, w) => a + expTotal(w), 0);
+      const totalPaid = state.crew.reduce((a, w) => a + (Number(w.paid) || 0), 0);
+      const totalPend = Math.max(0, totalSal - totalPaid);
+
+      document.getElementById('crewTotalSalary').textContent = fmtINR(totalSal);
+      document.getElementById('crewTotalExp').textContent = fmtINR(totalExp);
+      document.getElementById('crewTotalPaid').textContent = fmtINR(totalPaid);
+      document.getElementById('crewTotalPending').textContent = fmtINR(totalPend);
+
+      // Group totals by engineer name (case-insensitive)
+      const engMap = new Map();
+      state.crew.forEach(w => {
+        const displayName = (w.name || '').trim() || 'Unnamed';
+        const key = displayName.toLowerCase();
+        if (!engMap.has(key)) engMap.set(key, { key, name: displayName, count: 0, salary: 0, exp: 0, paid: 0 });
+        const row = engMap.get(key);
+        row.count++;
+        row.salary += Number(w.salary) || 0;
+        row.exp += expTotal(w);
+        row.paid += Number(w.paid) || 0;
+      });
+      const engRows = Array.from(engMap.values()).sort((a, b) => (b.count - a.count) || (b.salary - a.salary));
+      const engWrap = document.getElementById('crewByEngineerWrap');
+      const engList = document.getElementById('crewByEngineerList');
+      const clearBtn = document.getElementById('clearCrewNameFilterBtn');
+
+      if (engRows.length === 0) {
+        engWrap.classList.add('hidden');
+      } else {
+        engWrap.classList.remove('hidden');
+        clearBtn.classList.toggle('hidden', !crewFilterName);
+        engList.innerHTML = engRows.map(r => {
+          const pend = Math.max(0, (r.salary + r.exp) - r.paid);
+          const isSelected = crewFilterName === r.key;
+          return `
+            <button type="button" data-filter-crew-name="${escapeHtml(r.key)}"
+              class="w-full rounded-xl border p-2.5 text-left transition flex items-center justify-between gap-2 ${isSelected ? 'bg-sky-500/15 border-sky-400' : 'bg-slate-900 border-slate-800 hover:border-slate-700'}">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-xs font-bold text-white truncate">${escapeHtml(r.name)}</span>
+                  <span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold ${r.count > 1 ? 'bg-sky-500/20 text-sky-300' : 'bg-slate-800 text-slate-400'}">${r.count} ${r.count === 1 ? 'hire' : 'hires'}</span>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-0.5">Given: <b class="text-emerald-400">${fmtINR(r.paid)}</b> • Total: <b class="text-white">${fmtINR(r.salary + r.exp)}</b></p>
+              </div>
+              <div class="text-right shrink-0">
+                <p class="text-[10px] text-slate-400">Balance</p>
+                <p class="text-xs font-bold ${pend > 0 ? 'text-amber-400' : 'text-emerald-400'}">${pend > 0 ? fmtINR(pend) : '₹0'}</p>
+              </div>
+            </button>`;
+        }).join('');
+      }
+
+      const q = document.getElementById('crewSearch').value.trim().toLowerCase();
+      const sf = document.getElementById('crewStatusFilter').value;
+
+      const list = state.crew.filter(w => {
+        if (crewFilterName && (w.name || '').trim().toLowerCase() !== crewFilterName) return false;
+        const pending = (Number(w.salary) || 0) - (Number(w.paid) || 0);
+        if (sf === 'unpaid' && pending <= 0) return false;
+        if (sf === 'paid' && pending > 0) return false;
+        if (q) {
+          const sh = getShow(w.showId);
+          const hay = `${w.name} ${w.role} ${w.notes || ''} ${sh ? sh.title : ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      }).sort((a, b) => b.date.localeCompare(a.date));
+
+      const container = document.getElementById('crewList');
+      if (!list.length) {
+        container.innerHTML = `<div class="rounded-xl bg-slate-900/70 border border-dashed border-slate-800 p-8 text-center text-xs text-slate-400">No engineer hires logged yet. Tap <b>+ Crew</b> to add one.</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map(w => {
+        const sh = getShow(w.showId);
+        const pending = Math.max(0, (Number(w.salary) || 0) - (Number(w.paid) || 0));
+        return `
+          <div class="rounded-2xl bg-slate-900 border border-slate-800 p-3.5 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h4 class="text-sm font-bold text-white">${escapeHtml(w.name)}</h4>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/25">${escapeHtml(w.role)}</span>
+                  ${payBadge(w.salary, w.paid)}
+                </div>
+                <p class="text-xs text-slate-400 mt-0.5">${formatDate(w.date)}${sh ? ' • ' + escapeHtml(sh.title) : ''}${w.phone ? ' • ' + escapeHtml(w.phone) : ''}</p>
+              </div>
+              <button type="button" data-edit-crew="${w.id}" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 shrink-0" title="Edit Crew">
+                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            ${expBreakdownHtml(w)}
+            ${w.notes ? `<p class="text-xs text-slate-400 bg-slate-950/60 px-2.5 py-1.5 rounded-lg">${escapeHtml(w.notes)}</p>` : ''}
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-800/80 text-xs">
+              <div class="flex items-center gap-3">
+                <span class="text-slate-300">Salary: <b class="text-white">${fmtINR(w.salary)}</b></span>
+                <span class="text-slate-300">Paid: <b class="text-emerald-400">${fmtINR(w.paid)}</b></span>
+              </div>
+              ${pending > 0
+                ? `<button type="button" data-mark-crew-paid="${w.id}" class="px-2.5 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-300 text-[11px] font-bold shrink-0">Pay ${fmtINR(pending)}</button>`
+                : `<span class="text-[11px] text-emerald-400 font-semibold">Paid</span>`}
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function renderCompanies() {
+      const q = document.getElementById('companySearch').value.trim().toLowerCase();
+      const list = state.companies.filter(c => {
+        if (!q) return true;
+        return `${c.name} ${c.contact || ''} ${c.notes || ''}`.toLowerCase().includes(q);
+      });
+
+      const container = document.getElementById('companiesList');
+      if (!list.length) {
+        container.innerHTML = `<div class="rounded-xl bg-slate-900/70 border border-dashed border-slate-800 p-8 text-center text-xs text-slate-400">No companies yet. Tap <b>+ Company</b> to add a production house.</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map(c => {
+        const compShows = state.shows.filter(s => s.companyId === c.id && s.status !== 'cancelled');
+        const billed = compShows.reduce((a, s) => a + (Number(s.fee) || 0), 0);
+        const received = compShows.reduce((a, s) => a + (Number(s.received) || 0), 0);
+        const pending = Math.max(0, billed - received);
+        return `
+          <div class="rounded-2xl bg-slate-900 border border-slate-800 p-3.5 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <h4 class="text-sm font-bold text-white truncate">${escapeHtml(c.name)}</h4>
+                <p class="text-xs text-slate-400 mt-0.5">${escapeHtml(c.contact || 'No contact')}${c.phone ? ' • ' + escapeHtml(c.phone) : ''}${c.terms ? ' • ' + escapeHtml(c.terms) : ''}</p>
+              </div>
+              <button type="button" data-edit-company="${c.id}" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 shrink-0" title="Edit Company">
+                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-800/80 text-xs">
+              <div>
+                <p class="text-slate-400 text-[10px]">Shows</p>
+                <p class="font-bold text-white">${compShows.length}</p>
+              </div>
+              <div>
+                <p class="text-slate-400 text-[10px]">Received</p>
+                <p class="font-bold text-emerald-400">${fmtINR(received)}</p>
+              </div>
+              <div>
+                <p class="text-slate-400 text-[10px]">Pending</p>
+                <p class="font-bold ${pending > 0 ? 'text-amber-400' : 'text-slate-400'}">${fmtINR(pending)}</p>
+              </div>
+            </div>
+            <div class="flex items-center justify-between pt-1">
+              <span class="text-[11px] text-slate-400">${c.defaultRate ? 'Default rate: ' + fmtINR(c.defaultRate) : escapeHtml(c.notes || '')}</span>
+              <button type="button" data-filter-company="${c.id}" class="text-[11px] font-semibold text-violet-300 hover:text-violet-200 flex items-center gap-1">
+                View shows <i data-lucide="arrow-right" class="w-3 h-3"></i>
+              </button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function renderMonthlyReport() {
+      const sel = document.getElementById('reportMonthSelect').value || dashMonth;
+      const shows = state.shows.filter(s => s.status !== 'cancelled' && (sel === 'all' || s.date.startsWith(sel)));
+      const crew = state.crew.filter(w => sel === 'all' || w.date.startsWith(sel));
+
+      const agreed = shows.reduce((a, s) => a + (Number(s.fee) || 0), 0);
+      const received = shows.reduce((a, s) => a + (Number(s.received) || 0), 0);
+      const pendingIn = Math.max(0, agreed - received);
+
+      const crewSal = crew.reduce((a, w) => a + (Number(w.salary) || 0), 0);
+      const crewPaid = crew.reduce((a, w) => a + (Number(w.paid) || 0), 0);
+      const crewPend = Math.max(0, crewSal - crewPaid);
+
+      document.getElementById('repAgreed').textContent = fmtINR(agreed);
+      document.getElementById('repShowCount').textContent = `${shows.length} show${shows.length === 1 ? '' : 's'} logged`;
+      document.getElementById('repReceived').textContent = fmtINR(received);
+      document.getElementById('repPendingIn').textContent = `${fmtINR(pendingIn)} pending`;
+      const myTravel = shows.reduce((a, s) => a + (Number(s.travel) || 0), 0);
+      const myFood = shows.reduce((a, s) => a + (Number(s.food) || 0), 0);
+      const myStay = shows.reduce((a, s) => a + (Number(s.stay) || 0), 0);
+      const crewTravel = crew.reduce((a, w) => a + (Number(w.travel) || 0), 0);
+      const crewFood = crew.reduce((a, w) => a + (Number(w.food) || 0), 0);
+      const crewStay = crew.reduce((a, w) => a + (Number(w.stay) || 0), 0);
+      const myExpTot = myTravel + myFood + myStay;
+      const crewExpTot = crewTravel + crewFood + crewStay;
+      const allExpTot = myExpTot + crewExpTot;
+
+      document.getElementById('repCrewPaid').textContent = fmtINR(crewPaid);
+      document.getElementById('repCrewPending').textContent = `${fmtINR(crewPend)} pending`;
+      document.getElementById('repNet').textContent = fmtINR(received - crewPaid - allExpTot);
+      document.getElementById('repNetProjected').textContent = `Est. ${fmtINR(agreed - crewSal - allExpTot)} full`;
+      document.getElementById('repTithe').textContent = fmtINR(titheCalc(received));
+      document.getElementById('repTitheProjected').textContent = `Est. ${fmtINR(titheCalc(agreed))} full`;
+      document.getElementById('repTotalExp').textContent = fmtINR(allExpTot);
+      document.getElementById('repExpTravel').textContent = fmtINR(myTravel + crewTravel);
+      document.getElementById('repExpFood').textContent = fmtINR(myFood + crewFood);
+      document.getElementById('repExpStay').textContent = fmtINR(myStay + crewStay);
+      document.getElementById('repExpSplit').textContent = `My shows: ${fmtINR(myExpTot)} • Crew: ${fmtINR(crewExpTot)}`;
+
+      // Hired Engineers summary (Given / Total / Balance)
+      const repCrewEl = document.getElementById('repCrewSummaryList');
+      if (!crew.length) {
+        repCrewEl.innerHTML = `<p class="text-xs text-slate-400">No engineers hired in this period.</p>`;
+      } else {
+        repCrewEl.innerHTML = `
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left border-collapse">
+              <thead>
+                <tr class="text-[10px] uppercase tracking-wider text-slate-400 border-b border-slate-800">
+                  <th class="py-1.5 pr-2 font-semibold">Engineer</th>
+                  <th class="py-1.5 px-2 font-semibold text-right">Given</th>
+                  <th class="py-1.5 px-2 font-semibold text-right">Total</th>
+                  <th class="py-1.5 pl-2 font-semibold text-right">Balance</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800/70">
+                ${crew.map(w => {
+                  const total = (Number(w.salary) || 0) + expTotal(w);
+                  const given = Number(w.paid) || 0;
+                  const bal = Math.max(0, total - given);
+                  return `
+                    <tr>
+                      <td class="py-2 pr-2">
+                        <p class="font-semibold text-slate-100 leading-tight">${escapeHtml(w.name)}</p>
+                        <p class="text-[10px] text-slate-400">${escapeHtml(w.role)} • ${formatDate(w.date)}</p>
+                      </td>
+                      <td class="py-2 px-2 text-right font-semibold text-emerald-400 whitespace-nowrap">${fmtINR(given)}</td>
+                      <td class="py-2 px-2 text-right font-semibold text-white whitespace-nowrap">${fmtINR(total)}</td>
+                      <td class="py-2 pl-2 text-right font-bold whitespace-nowrap ${bal > 0 ? 'text-amber-400' : 'text-emerald-400'}">${fmtINR(bal)}</td>
+                    </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>`;
+      }
+
+      // By company breakdown
+      const map = new Map();
+      shows.forEach(s => {
+        const comp = getCompany(s.companyId);
+        const key = comp ? comp.name : 'Direct / Unassigned';
+        if (!map.has(key)) map.set(key, { count: 0, agreed: 0, received: 0 });
+        const row = map.get(key);
+        row.count++;
+        row.agreed += Number(s.fee) || 0;
+        row.received += Number(s.received) || 0;
+      });
+      const rows = Array.from(map.entries()).sort((a, b) => b[1].received - a[1].received);
+      const brEl = document.getElementById('repCompanyBreakdown');
+      if (!rows.length) {
+        brEl.innerHTML = `<p class="text-xs text-slate-400">No shows in this period.</p>`;
+      } else {
+        brEl.innerHTML = rows.map(([name, info]) => {
+          const pct = agreed > 0 ? Math.round((info.agreed / agreed) * 100) : 0;
+          return `
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-semibold text-slate-200">${escapeHtml(name)} <span class="text-slate-500 font-normal">(${info.count})</span></span>
+                <span class="text-emerald-400 font-bold">${fmtINR(info.received)} <span class="text-slate-500 font-normal">/ ${fmtINR(info.agreed)}</span></span>
+              </div>
+              <div class="h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                <div class="h-full bg-violet-500 rounded-full" style="width:${pct}%"></div>
+              </div>
+            </div>`;
+        }).join('');
+      }
+
+      // Chart.js monthly comparison
+      const allM = Array.from(new Set([...state.shows.map(s => s.date.slice(0, 7)), ...state.crew.map(w => w.date.slice(0, 7))])).sort().slice(-6);
+      const labels = allM.map(shortMonthLabel);
+      const dataShows = allM.map(m => state.shows.filter(s => s.status !== 'cancelled' && s.date.startsWith(m)).reduce((a, s) => a + (Number(s.received) || 0), 0));
+      const dataCrew = allM.map(m => state.crew.filter(w => w.date.startsWith(m)).reduce((a, w) => a + (Number(w.paid) || 0), 0));
+
+      const ctx = document.getElementById('monthlyChart').getContext('2d');
+      if (monthlyChartInstance) monthlyChartInstance.destroy();
+      monthlyChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: 'Shows Received', data: dataShows, backgroundColor: '#10b981', borderRadius: 6, maxBarThickness: 28 },
+            { label: 'Crew Paid', data: dataCrew, backgroundColor: '#f43f5e', borderRadius: 6, maxBarThickness: 28 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: '#cbd5e1', font: { size: 11 } } },
+            tooltip: { callbacks: { label: (ctx) => `${ctx.dataset.label}: ${fmtINR(ctx.raw)}` } }
+          },
+          scales: {
+            x: { ticks: { color: '#94a3b8', font: { size: 11 } }, grid: { display: false } },
+            y: { ticks: { color: '#94a3b8', font: { size: 10 }, callback: (v) => '₹' + (v >= 1000 ? (v / 1000) + 'k' : v) }, grid: { color: 'rgba(148,163,184,0.1)' } }
+          }
+        }
+      });
+    }
+
+    // ============ MODAL OPENERS ============
+    function openShowModal(id = null, defaultDate = null) {
+      const form = document.getElementById('showForm');
+      form.reset();
+      const delBtn = document.getElementById('deleteShowBtn');
+      if (id) {
+        const s = getShow(id);
+        if (!s) return;
+        document.getElementById('showModalTitle').textContent = 'Edit Show';
+        document.getElementById('showId').value = s.id;
+        document.getElementById('showDate').value = s.date;
+        document.getElementById('showAlarmTime').value = s.alarmTime || '';
+        document.getElementById('showStatus').value = s.status || 'completed';
+        document.getElementById('showTitle').value = s.title;
+        const c = getCompany(s.companyId);
+        document.getElementById('showCompanyInput').value = c ? c.name : '';
+        document.getElementById('showVenue').value = s.venue || '';
+        document.getElementById('showFee').value = s.fee;
+        document.getElementById('showReceived').value = s.received;
+        document.getElementById('showTravel').value = s.travel || 0;
+        document.getElementById('showFood').value = s.food || 0;
+        document.getElementById('showStay').value = s.stay || 0;
+        document.getElementById('showNotes').value = s.notes || '';
+        delBtn.classList.remove('hidden');
+      } else {
+        document.getElementById('showModalTitle').textContent = 'Add Show';
+        document.getElementById('showId').value = '';
+        document.getElementById('showDate').value = defaultDate || new Date().toISOString().slice(0, 10);
+        document.getElementById('showAlarmTime').value = '09:00';
+        document.getElementById('showStatus').value = 'upcoming';
+        document.getElementById('showReceived').value = 0;
+        document.getElementById('showTravel').value = 0;
+        document.getElementById('showFood').value = 0;
+        document.getElementById('showStay').value = 0;
+        delBtn.classList.add('hidden');
+      }
+      openModal('showModal');
+    }
+
+    function openCrewModal(id = null) {
+      const form = document.getElementById('crewForm');
+      form.reset();
+      const sel = document.getElementById('crewShowId');
+      const sortedShows = [...state.shows].sort((a, b) => b.date.localeCompare(a.date));
+      sel.innerHTML = `<option value="">-- General / Unlinked --</option>` + sortedShows.map(s => `<option value="${s.id}">${formatDate(s.date)} — ${escapeHtml(s.title)}</option>`).join('');
+
+      const delBtn = document.getElementById('deleteCrewBtn');
+      if (id) {
+        const w = state.crew.find(x => x.id === id);
+        if (!w) return;
+        document.getElementById('crewModalTitle').textContent = 'Edit Engineer Hire';
+        document.getElementById('crewId').value = w.id;
+        document.getElementById('crewName').value = w.name;
+        document.getElementById('crewRole').value = w.role;
+        document.getElementById('crewDate').value = w.date;
+        document.getElementById('crewPhone').value = w.phone || '';
+        sel.value = w.showId || '';
+        document.getElementById('crewSalary').value = w.salary;
+        document.getElementById('crewPaid').value = w.paid;
+        document.getElementById('crewTravel').value = w.travel || 0;
+        document.getElementById('crewFood').value = w.food || 0;
+        document.getElementById('crewStay').value = w.stay || 0;
+        document.getElementById('crewNotes').value = w.notes || '';
+        delBtn.classList.remove('hidden');
+      } else {
+        document.getElementById('crewModalTitle').textContent = 'Hire Additional Engineer';
+        document.getElementById('crewId').value = '';
+        document.getElementById('crewDate').value = new Date().toISOString().slice(0, 10);
+        document.getElementById('crewPaid').value = 0;
+        document.getElementById('crewTravel').value = 0;
+        document.getElementById('crewFood').value = 0;
+        document.getElementById('crewStay').value = 0;
+        delBtn.classList.add('hidden');
+      }
+      openModal('crewModal');
+    }
+
+    function openCompanyModal(id = null) {
+      const form = document.getElementById('companyForm');
+      form.reset();
+      const delBtn = document.getElementById('deleteCompanyBtn');
+      if (id) {
+        const c = getCompany(id);
+        if (!c) return;
+        document.getElementById('companyModalTitle').textContent = 'Edit Company';
+        document.getElementById('companyId').value = c.id;
+        document.getElementById('companyName').value = c.name;
+        document.getElementById('companyContact').value = c.contact || '';
+        document.getElementById('companyPhone').value = c.phone || '';
+        document.getElementById('companyRate').value = c.defaultRate || '';
+        document.getElementById('companyTerms').value = c.terms || '';
+        document.getElementById('companyNotes').value = c.notes || '';
+        delBtn.classList.remove('hidden');
+      } else {
+        document.getElementById('companyModalTitle').textContent = 'Add Production Company';
+        document.getElementById('companyId').value = '';
+        delBtn.classList.add('hidden');
+      }
+      openModal('companyModal');
+    }
+
+    // ============ EXPORTS ============
+    function downloadBlob(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportCSV() {
+      const sel = document.getElementById('reportMonthSelect').value || 'all';
+      const shows = state.shows.filter(s => sel === 'all' || s.date.startsWith(sel));
+      const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      let csv = 'Date,Type,Title/Engineer,Company/Role,Agreed/Salary (INR),Paid/Received (INR),Pending (INR),Tithe 10% (INR),Travel (INR),Food (INR),Stay (INR),Status,Notes\n';
+      shows.forEach(s => {
+        const comp = getCompany(s.companyId);
+        const pend = Math.max(0, (Number(s.fee) || 0) - (Number(s.received) || 0));
+        csv += [s.date, 'SHOW', s.title, comp ? comp.name : '', s.fee, s.received, pend, titheCalc(s.received), s.travel || 0, s.food || 0, s.stay || 0, s.status, s.notes || ''].map(esc).join(',') + '\n';
+      });
+      state.crew.filter(w => sel === 'all' || w.date.startsWith(sel)).forEach(w => {
+        const pend = Math.max(0, (Number(w.salary) || 0) - (Number(w.paid) || 0));
+        csv += [w.date, 'CREW', w.name, w.role, w.salary, w.paid, pend, '', w.travel || 0, w.food || 0, w.stay || 0, pend === 0 ? 'paid' : 'pending', w.notes || ''].map(esc).join(',') + '\n';
+      });
+      downloadBlob(`soundledger_${sel}.csv`, csv, 'text/csv;charset=utf-8;');
+      toast('CSV downloaded');
+    }
+
+    // ============ EVENT LISTENERS ============
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    document.getElementById('quickAddBtn').addEventListener('click', () => {
+      if (activeTab === 'crew') openCrewModal();
+      else if (activeTab === 'companies') openCompanyModal();
+      else openShowModal();
+    });
+
+    document.getElementById('remindersBtn').addEventListener('click', () => { renderRemindersUI(); openModal('remindersModal'); });
+    document.getElementById('alarmSoundToggle').addEventListener('change', (e) => {
+      state.alarmSound = e.target.checked;
+      saveState();
+      toast(state.alarmSound ? 'Alarm sound enabled' : 'Alarm sound muted');
+    });
+    document.getElementById('testAlarmBtn').addEventListener('click', () => {
+      closeModal('remindersModal');
+      const todayIso = new Date().toISOString().slice(0, 10);
+      const sample = state.shows.find(s => s.date === todayIso && s.status !== 'cancelled')
+        || state.shows.find(s => s.status === 'upcoming')
+        || { id: null, title: 'Sample Live Show Reminder', date: todayIso, alarmTime: '09:00', venue: 'Main Auditorium', notes: 'Soundcheck & console check' };
+      showAlarmPopup(sample, 'Test Show Alarm');
+    });
+    document.getElementById('alarmSnoozeBtn').addEventListener('click', () => {
+      if (activeAlarmShowId) snoozedAlarms[activeAlarmShowId] = Date.now() + 10 * 60 * 1000;
+      closeModal('alarmPopupModal');
+      toast('Reminder snoozed for 10 min');
+    });
+    document.getElementById('alarmDismissBtn').addEventListener('click', () => {
+      activeAlarmShowId = null;
+      closeModal('alarmPopupModal');
+    });
+    document.getElementById('backupBtn').addEventListener('click', () => openModal('backupModal'));
+    document.getElementById('dismissBannerBtn').addEventListener('click', () => {
+      state.bannerDismissed = true;
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('dashPrevMonth').addEventListener('click', () => { dashMonth = shiftMonth(dashMonth, -1); renderDashboard(); lucide.createIcons(); });
+    document.getElementById('dashNextMonth').addEventListener('click', () => { dashMonth = shiftMonth(dashMonth, 1); renderDashboard(); lucide.createIcons(); });
+
+    document.getElementById('viewCalendarBtn').addEventListener('click', () => { showsViewMode = 'calendar'; renderShows(); lucide.createIcons(); });
+    document.getElementById('viewListBtn').addEventListener('click', () => { showsViewMode = 'list'; renderShows(); lucide.createIcons(); });
+    document.getElementById('calPrevBtn').addEventListener('click', () => { calMonth = shiftMonth(calMonth, -1); renderShowsCalendar(); lucide.createIcons(); });
+    document.getElementById('calNextBtn').addEventListener('click', () => { calMonth = shiftMonth(calMonth, 1); renderShowsCalendar(); lucide.createIcons(); });
+    document.getElementById('calTodayBtn').addEventListener('click', () => {
+      const today = new Date().toISOString().slice(0, 10);
+      calMonth = today.slice(0, 7);
+      calSelectedDate = today;
+      renderShowsCalendar();
+      lucide.createIcons();
+    });
+    document.getElementById('calAddForDateBtn').addEventListener('click', () => openShowModal(null, calSelectedDate));
+
+    document.getElementById('showsSearch').addEventListener('input', () => { renderShows(); lucide.createIcons(); });
+    document.getElementById('showsMonthFilter').addEventListener('change', () => { renderShows(); lucide.createIcons(); });
+    document.querySelectorAll('.show-chip').forEach(ch => ch.addEventListener('click', () => {
+      showFilterStatus = ch.dataset.showFilter;
+      renderShows();
+      lucide.createIcons();
+    }));
+    document.getElementById('clearCrewNameFilterBtn').addEventListener('click', () => {
+      crewFilterName = null;
+      renderCrew();
+      lucide.createIcons();
+    });
+
+    document.getElementById('clearCompanyFilterBtn').addEventListener('click', () => {
+      showFilterCompanyId = null;
+      renderShows();
+      lucide.createIcons();
+    });
+
+    document.getElementById('crewSearch').addEventListener('input', () => { renderCrew(); lucide.createIcons(); });
+    document.getElementById('crewStatusFilter').addEventListener('change', () => { renderCrew(); lucide.createIcons(); });
+    document.getElementById('companySearch').addEventListener('input', () => { renderCompanies(); lucide.createIcons(); });
+    document.getElementById('reportMonthSelect').addEventListener('change', renderMonthlyReport);
+
+    document.getElementById('exportCsvBtn').addEventListener('click', exportCSV);
+    document.getElementById('exportJsonBtn').addEventListener('click', () => {
+      downloadBlob('soundledger_backup.json', JSON.stringify(state, null, 2), 'application/json');
+      toast('JSON backup exported');
+    });
+
+    document.getElementById('importJsonInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!Array.isArray(parsed.shows) || !Array.isArray(parsed.crew) || !Array.isArray(parsed.companies)) throw new Error('Invalid');
+          state = { ...parsed, isSample: false };
+          saveState();
+          closeModal('backupModal');
+          renderAll();
+          toast('Backup restored');
+        } catch (err) {
+          toast('Invalid backup file', true);
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    document.getElementById('clearAllDataBtn').addEventListener('click', () => {
+      askConfirm('Clear all data?', 'This removes all shows, crew salaries, and companies from this browser.', () => {
+        state = { isSample: false, bannerDismissed: true, companies: [], shows: [], crew: [] };
+        saveState();
+        closeModal('backupModal');
+        renderAll();
+        toast('Cleared. Ready to start fresh');
+      });
+    });
+
+    // Close modals
+    document.querySelectorAll('[data-close]').forEach(btn => {
+      btn.addEventListener('click', () => closeModal(btn.dataset.close));
+    });
+    document.getElementById('confirmCancelBtn').addEventListener('click', () => { confirmCallback = null; closeModal('confirmModal'); });
+    document.getElementById('confirmOkBtn').addEventListener('click', () => {
+      const fn = confirmCallback;
+      confirmCallback = null;
+      closeModal('confirmModal');
+      if (fn) fn();
+    });
+
+    // Delegated clicks inside main
+    document.body.addEventListener('click', (e) => {
+      const act = e.target.closest('[data-action]');
+      if (act) {
+        if (act.dataset.action === 'add-show') openShowModal();
+        if (act.dataset.action === 'add-crew') openCrewModal();
+        if (act.dataset.action === 'add-company') openCompanyModal();
+        return;
+      }
+      const go = e.target.closest('[data-goto]');
+      if (go) { switchTab(go.dataset.goto); return; }
+
+      const gu = e.target.closest('[data-goto-unpaid]');
+      if (gu) {
+        if (gu.dataset.gotoUnpaid === 'shows') { showFilterStatus = 'unpaid'; showsViewMode = 'list'; switchTab('shows'); }
+        else { document.getElementById('crewStatusFilter').value = 'unpaid'; switchTab('crew'); }
+        return;
+      }
+
+      const es = e.target.closest('[data-edit-show]');
+      if (es) {
+        if (es.dataset.closeReminders) closeModal('remindersModal');
+        openShowModal(es.dataset.editShow);
+        return;
+      }
+
+      const ec = e.target.closest('[data-edit-crew]');
+      if (ec) { openCrewModal(ec.dataset.editCrew); return; }
+
+      const eco = e.target.closest('[data-edit-company]');
+      if (eco) { openCompanyModal(eco.dataset.editCompany); return; }
+
+      const mpShow = e.target.closest('[data-mark-show-paid]');
+      if (mpShow) {
+        const s = getShow(mpShow.dataset.markShowPaid);
+        if (s) {
+          s.received = Number(s.fee) || 0;
+          if (s.status === 'upcoming') s.status = 'completed';
+          state.isSample = false;
+          saveState();
+          renderAll();
+          toast('Show marked as paid');
+        }
+        return;
+      }
+
+      const mpCrew = e.target.closest('[data-mark-crew-paid]');
+      if (mpCrew) {
+        const w = state.crew.find(x => x.id === mpCrew.dataset.markCrewPaid);
+        if (w) {
+          w.paid = Number(w.salary) || 0;
+          state.isSample = false;
+          saveState();
+          renderAll();
+          toast(`Paid ${w.name}`);
+        }
+        return;
+      }
+
+      const crewNameBtn = e.target.closest('[data-filter-crew-name]');
+      if (crewNameBtn) {
+        const key = crewNameBtn.dataset.filterCrewName;
+        crewFilterName = crewFilterName === key ? null : key;
+        renderCrew();
+        lucide.createIcons();
+        return;
+      }
+
+      const calCell = e.target.closest('[data-cal-date]');
+      if (calCell) {
+        calSelectedDate = calCell.dataset.calDate;
+        renderShowsCalendar();
+        lucide.createIcons();
+        return;
+      }
+
+      const fc = e.target.closest('[data-filter-company]');
+      if (fc) {
+        showFilterCompanyId = fc.dataset.filterCompany;
+        showFilterStatus = 'all';
+        showsViewMode = 'list';
+        switchTab('shows');
+      }
+    });
+
+    // Save Show
+    document.getElementById('showForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('showId').value;
+      const compName = document.getElementById('showCompanyInput').value.trim();
+      let companyId = '';
+      if (compName) {
+        let existing = state.companies.find(c => c.name.toLowerCase() === compName.toLowerCase());
+        if (!existing) {
+          existing = { id: uid(), name: compName, contact: '', phone: '', defaultRate: 0, terms: '', notes: '' };
+          state.companies.push(existing);
+        }
+        companyId = existing.id;
+      }
+      const record = {
+        id: id || uid(),
+        date: document.getElementById('showDate').value,
+        alarmTime: document.getElementById('showAlarmTime').value || '',
+        status: document.getElementById('showStatus').value,
+        title: document.getElementById('showTitle').value.trim(),
+        companyId,
+        venue: document.getElementById('showVenue').value.trim(),
+        fee: Number(document.getElementById('showFee').value) || 0,
+        received: Number(document.getElementById('showReceived').value) || 0,
+        travel: Number(document.getElementById('showTravel').value) || 0,
+        food: Number(document.getElementById('showFood').value) || 0,
+        stay: Number(document.getElementById('showStay').value) || 0,
+        notes: document.getElementById('showNotes').value.trim()
+      };
+      if (id) {
+        const idx = state.shows.findIndex(s => s.id === id);
+        if (idx >= 0) state.shows[idx] = record;
+        toast('Show updated');
+      } else {
+        state.shows.push(record);
+        dashMonth = record.date.slice(0, 7);
+        calMonth = record.date.slice(0, 7);
+        calSelectedDate = record.date;
+        toast('Show added');
+      }
+      state.isSample = false;
+      saveState();
+      closeModal('showModal');
+      renderAll();
+    });
+
+    document.getElementById('deleteShowBtn').addEventListener('click', () => {
+      const id = document.getElementById('showId').value;
+      askConfirm('Delete this show?', 'It will be removed from your schedule and monthly totals.', () => {
+        state.shows = state.shows.filter(s => s.id !== id);
+        state.isSample = false;
+        saveState();
+        closeModal('showModal');
+        renderAll();
+        toast('Show deleted');
+      });
+    });
+
+    // Auto-fill crew date when selecting show
+    document.getElementById('crewShowId').addEventListener('change', (e) => {
+      const sh = getShow(e.target.value);
+      if (sh && sh.date) document.getElementById('crewDate').value = sh.date;
+    });
+
+    // Save Crew
+    document.getElementById('crewForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('crewId').value;
+      const record = {
+        id: id || uid(),
+        name: document.getElementById('crewName').value.trim(),
+        role: document.getElementById('crewRole').value.trim(),
+        date: document.getElementById('crewDate').value,
+        phone: document.getElementById('crewPhone').value.trim(),
+        showId: document.getElementById('crewShowId').value,
+        salary: Number(document.getElementById('crewSalary').value) || 0,
+        paid: Number(document.getElementById('crewPaid').value) || 0,
+        travel: Number(document.getElementById('crewTravel').value) || 0,
+        food: Number(document.getElementById('crewFood').value) || 0,
+        stay: Number(document.getElementById('crewStay').value) || 0,
+        notes: document.getElementById('crewNotes').value.trim()
+      };
+      if (id) {
+        const idx = state.crew.findIndex(w => w.id === id);
+        if (idx >= 0) state.crew[idx] = record;
+        toast('Crew record updated');
+      } else {
+        state.crew.push(record);
+        toast('Engineer hired & saved');
+      }
+      state.isSample = false;
+      saveState();
+      closeModal('crewModal');
+      renderAll();
+    });
+
+    document.getElementById('deleteCrewBtn').addEventListener('click', () => {
+      const id = document.getElementById('crewId').value;
+      askConfirm('Delete engineer record?', 'This salary entry will be removed.', () => {
+        state.crew = state.crew.filter(w => w.id !== id);
+        state.isSample = false;
+        saveState();
+        closeModal('crewModal');
+        renderAll();
+        toast('Crew record deleted');
+      });
+    });
+
+    // Save Company
+    document.getElementById('companyForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('companyId').value;
+      const record = {
+        id: id || uid(),
+        name: document.getElementById('companyName').value.trim(),
+        contact: document.getElementById('companyContact').value.trim(),
+        phone: document.getElementById('companyPhone').value.trim(),
+        defaultRate: Number(document.getElementById('companyRate').value) || 0,
+        terms: document.getElementById('companyTerms').value.trim(),
+        notes: document.getElementById('companyNotes').value.trim()
+      };
+      if (id) {
+        const idx = state.companies.findIndex(c => c.id === id);
+        if (idx >= 0) state.companies[idx] = record;
+        toast('Company updated');
+      } else {
+        state.companies.push(record);
+        toast('Company added');
+      }
+      state.isSample = false;
+      saveState();
+      closeModal('companyModal');
+      renderAll();
+    });
+
+    document.getElementById('deleteCompanyBtn').addEventListener('click', () => {
+      const id = document.getElementById('companyId').value;
+      askConfirm('Delete company?', 'Linked shows will remain, but without this company tag.', () => {
+        state.companies = state.companies.filter(c => c.id !== id);
+        state.shows.forEach(s => { if (s.companyId === id) s.companyId = ''; });
+        state.isSample = false;
+        saveState();
+        closeModal('companyModal');
+        renderAll();
+        toast('Company deleted');
+      });
+    });
+
+    // Init
+    renderAll();
+    clearInterval(alarmInterval);
+    alarmInterval = setInterval(checkScheduledAlarms, 15000);
+    setTimeout(checkScheduledAlarms, 1500);
+    // Register Service Worker for offline/installable Android PWA support
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
