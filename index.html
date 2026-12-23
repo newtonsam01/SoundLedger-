@@ -363,7 +363,6 @@
           </div>
           <div class="text-right shrink-0">
             <p id="repTithe" class="text-xl font-extrabold text-indigo-300">₹0</p>
-            <p id="repTitheProjected" class="text-[10px] text-slate-400">On recv: ₹0</p>
           </div>
         </div>
 
@@ -1617,7 +1616,6 @@
       document.getElementById('repNet').textContent = fmtINR(received - crewPaid - allExpTot);
       document.getElementById('repNetProjected').textContent = `Est. ${fmtINR(agreed - crewSal - allExpTot)} full`;
       document.getElementById('repTithe').textContent = fmtINR(titheCalc(agreed));
-      document.getElementById('repTitheProjected').textContent = `On recv: ${fmtINR(titheCalc(received))}`;
       document.getElementById('repTotalExp').textContent = fmtINR(allExpTot);
       document.getElementById('repExpTravel').textContent = fmtINR(myTravel + crewTravel);
       document.getElementById('repExpFood').textContent = fmtINR(myFood + crewFood);
